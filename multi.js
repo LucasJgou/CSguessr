@@ -178,7 +178,7 @@
     rs.forEach((x) => { const o = el("option", "", String(x)); o.value = x; $("mpRounds").appendChild(o); });
     $("mpRounds").value = rs.includes(+keepR) ? keepR : String(rs.includes(5) ? 5 : rs[rs.length - 1]);
     $("mpTimer").textContent = "";
-    [0, 30, 60, 120].forEach((s) => {
+    [0, 15, 30, 60, 120].forEach((s) => {
       const o = el("option", "", s === 0 ? T("mp.timerNone") : s < 60 ? s + " s" : s / 60 + " min"); o.value = s; $("mpTimer").appendChild(o);
     });
     $("mpTimer").value = keepT || "60";

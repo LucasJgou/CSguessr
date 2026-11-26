@@ -4,7 +4,7 @@
 
 1. Sur l'écran de départ, un joueur clique sur **Multijoueur** → **Créer un salon**. Il reçoit un code à 4 caractères (ex. `7K6N`) et devient l'**hôte**.
 2. Les autres cliquent sur **Multijoueur** et entrent le code, ou ouvrent le **lien d'invitation** (bouton « Copier le lien d'invitation », qui ajoute `?salon=CODE` à l'adresse).
-3. L'hôte choisit le nombre de manches et le **minuteur** (aucun, 30 s, 1 min, 2 min) puis lance la partie.
+3. L'hôte choisit le nombre de manches et le **minuteur** (aucun, 15 s, 30 s, 1 min, 2 min) puis lance la partie.
 4. Tout le monde voit **la même photo en même temps**. À droite de l'écran, le tableau **Scores en direct** se met à jour : une coche ✓ apparaît quand un joueur a validé, les points de la manche ne sont dévoilés qu'une fois la manche terminée.
 5. La manche se termine quand tous ont validé, ou à la fin du minuteur (le point déjà placé est validé automatiquement, sinon 0 point). La carte montre alors la réponse de chaque joueur. L'hôte passe à la manche suivante quand il veut, sinon elle démarre seule après 12 s.
 6. À la fin, le **classement final** s'affiche pour tous. Les scores **disparaissent quand la page est fermée**, sauf si un joueur clique sur **Sauvegarder dans l'historique**.
