@@ -42,22 +42,41 @@
   #more:focus-visible, .play:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
   #more:disabled { opacity: .5; cursor: wait; }
   #status { color: #c3cec9; padding: 1rem 0; }
+  .tabs { display: flex; gap: .4rem; margin: .9rem 0 .2rem; padding: .3rem; border-radius: 14px; background: rgba(255,255,255,.07); }
+  .tabs button { flex: 1; border: 0; border-radius: 10px; padding: .65rem .5rem; font: 700 1rem var(--font); color: var(--paper); background: transparent; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--signal); color: var(--ink); }
+  .tabs button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+  .reset { margin: 0 0 1rem; font-weight: 700; color: var(--signal); }
+  #prev { margin-top: 2rem; }
+  #prev h2 { font-size: 1.05rem; margin: 0 0 .6rem; color: #c3cec9; font-weight: 700; }
+  #prevEmpty { color: #9fb0aa; margin: 0; }
   .play { display: inline-block; margin-top: 1rem; padding: .8rem 1.2rem; border-radius: 12px; background: var(--paper); color: var(--ink); font-weight: 800; text-decoration: none; }
 </style>
 </head>
 <body>
 <main>
   <div class="topbar"><a href="index.html" data-i18n="back">Retour au jeu</a><span data-langswitch></span></div>
-  <h1 data-i18n="cl.title">Classement général</h1>
-  <p class="lead" data-i18n="cl.lead">Les meilleurs scores de tous les joueurs.</p>
+  <div class="tabs" role="tablist" data-i18n-aria-label="cl.tabsLabel">
+    <button type="button" role="tab" id="tabClassic" aria-selected="true" data-i18n="cl.tabClassic">Classique</button>
+    <button type="button" role="tab" id="tabComp" aria-selected="false" data-i18n="cl.tabComp">Compétitif</button>
+  </div>
+  <h1 id="title" data-i18n="cl.title">Classement général</h1>
+  <p class="lead" id="lead" data-i18n="cl.lead">Les meilleurs scores de tous les joueurs.</p>
+  <p class="reset" id="reset" hidden></p>
   <div class="note" id="localnote" data-i18n="cl.localnote" hidden>Supabase n’est pas configuré : ce classement est enregistré uniquement dans ce navigateur.</div>
   <ol id="list" aria-live="polite"></ol>
   <div id="status" data-i18n="cl.loading">Chargement…</div>
   <button id="more" type="button" data-i18n="cl.more" hidden>Voir plus</button>
-  <a class="play" href="index.html" data-i18n="cl.play">Jouer</a>
+  <section id="prev" hidden>
+    <h2 data-i18n="cl.prevTitle">Podium de la semaine dernière</h2>
+    <ol id="prevList"></ol>
+    <p id="prevEmpty" data-i18n="cl.prevEmpty" hidden>Aucun score la semaine dernière.</p>
+  </section>
+  <a class="play" id="play" href="jeu.html?mode=solo" data-i18n="cl.play">Jouer</a>
 </main>
 
 <script src="config.js"></script>
+<script src="weekly.js"></script>
 <script src="scoreboard.js"></script>
 <script src="i18n.js"></script>
 <script src="credits.js"></script>
@@ -66,6 +85,8 @@ const $ = (id) => document.getElementById(id);
 const STEP = 50;
 let limit = STEP;
 let rows = null, errText = null;
+let comp = new URLSearchParams(location.search).get("board") === "comp";   // onglet affiché : classique ou compétitif (hebdomadaire)
+const board = () => (comp ? CompetitiveBoard : Scoreboard);
 let me = "";
 try { me = (localStorage.getItem("geoguessr_pseudo") || "").trim().toLowerCase(); } catch {}
 if (!Scoreboard.shared) $("localnote").hidden = false;
@@ -92,21 +113,60 @@ function render() {
   if (errText) { $("status").textContent = tr("cl.error", { err: errText }); $("more").hidden = true; return; }
   if (!rows) return;
   rows.forEach((r, i) => ol.appendChild(row(r, i)));
-  $("status").textContent = rows.length ? "" : tr("cl.empty");
+  $("status").textContent = rows.length ? "" : tr(comp ? "cl.emptyComp" : "cl.empty");
   $("more").hidden = rows.length < limit;
 }
 
 async function load() {
   $("more").disabled = true;
-  try { rows = await Scoreboard.all(limit); errText = null; }
-  catch (err) { console.error(err); errText = err.message || String(err); }
+  const asked = comp;
+  let result, err = null;
+  try { result = await board().all(limit); }
+  catch (e) { console.error(e); err = e.message || String(e); }
+  if (asked !== comp) return;   // l'onglet a changé pendant le chargement : on ignore cette réponse
+  rows = result || rows; errText = err;
   render();
   $("more").disabled = false;
 }
 
+// Podium de la semaine dernière (onglet compétitif)
+async function loadPrev() {
+  const asked = comp, ol = $("prevList");
+  ol.textContent = ""; $("prevEmpty").hidden = true; $("prev").hidden = true;   // masqué tant que l'onglet compétitif n'est pas chargé
+  if (!comp) return;
+  let list;
+  try { list = await CompetitiveBoard.previous(3); } catch (e) { console.error(e); $("prev").hidden = true; return; }
+  if (asked !== comp) return;
+  $("prev").hidden = false;
+  list.forEach((r, i) => ol.appendChild(row(r, i)));
+  $("prevEmpty").hidden = list.length > 0;
+}
+
+// Textes qui changent selon l'onglet
+function chrome() {
+  $("tabClassic").setAttribute("aria-selected", String(!comp));
+  $("tabComp").setAttribute("aria-selected", String(comp));
+  [["title", comp ? "cl.titleComp" : "cl.title"], ["lead", comp ? "cl.leadComp" : "cl.lead"]].forEach(([id, key]) => {
+    $(id).setAttribute("data-i18n", key); $(id).textContent = tr(key);
+  });
+  $("reset").hidden = !comp;
+  if (comp) $("reset").textContent = tr("cl.resetIn", { t: leftText(Weekly.msUntilReset()) });
+  $("play").href = comp ? "jeu.html?mode=competitive" : "jeu.html?mode=solo";
+}
+
+function setTab(isComp) {
+  comp = isComp; limit = STEP; rows = null; errText = null;
+  $("list").textContent = ""; $("status").textContent = tr("cl.loading"); $("more").hidden = true;
+  try { history.replaceState(null, "", comp ? "?board=comp" : location.pathname); } catch {}
+  chrome(); load(); loadPrev();
+}
+$("tabClassic").addEventListener("click", () => { if (comp) setTab(false); });
+$("tabComp").addEventListener("click", () => { if (!comp) setTab(true); });
+setInterval(() => { if (comp) chrome(); }, 30000);
+
 $("more").addEventListener("click", () => { limit += STEP; load(); });
-document.addEventListener("langchange", render);
-load();
+document.addEventListener("langchange", () => { chrome(); render(); loadPrev(); });
+chrome(); load(); loadPrev();
 </script>
 </body>
 </html>

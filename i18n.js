@@ -4,7 +4,7 @@
   const DICT = {
     fr: {
       "lang.label": "Langue",
-      "back": "Retour au jeu",
+      "back": "Retour à l’accueil",
       "pts": "pts",
 
       // Jeu
@@ -163,11 +163,58 @@
       "mp.err.hostLeft": "L’hôte a quitté la partie.",
       "mp.err.invalid": "Partie invalide (photo non autorisée).",
       "mp.err.network": "Connexion impossible : {err}",
-      "mp.err.lib": "Impossible de charger le multijoueur. Vérifie ta connexion."
+      "mp.err.lib": "Impossible de charger le multijoueur. Vérifie ta connexion.",
+
+      // Mode compétitif et classement hebdomadaire
+      "time.d": "j",
+      "time.h": "h",
+      "time.min": "min",
+      "start.badgeComp": "Compétitif",
+      "start.titleComp": "Mode compétitif",
+      "start.leadComp": "{n} photos, {s} secondes par manche. Sans point placé à temps, la manche vaut 0.",
+      "comp.resetIn": "Classement remis à zéro dans {t}",
+      "top3.week": "Top 3 de la semaine",
+      "end.topWeek": "Meilleurs scores de la semaine",
+      "res.timeout": "Temps écoulé",
+      "res.timeoutText": "Pas de réponse : 0 point. ",
+      "cl.tabClassic": "Classique",
+      "cl.tabComp": "Compétitif",
+      "cl.tabsLabel": "Choisir le classement",
+      "cl.titleComp": "Classement de la semaine",
+      "cl.leadComp": "Mode compétitif : 15 secondes par manche. Remis à zéro chaque lundi à minuit.",
+      "cl.resetIn": "Remise à zéro dans {t}",
+      "cl.prevTitle": "Podium de la semaine dernière",
+      "cl.prevEmpty": "Aucun score la semaine dernière.",
+      "cl.emptyComp": "Aucun score cette semaine. Sois le premier à jouer !",
+
+      // Page d'accueil
+      "home.title": "Où est cette photo sur le campus\u00a0?",
+      "home.lead": "Retrouve l’endroit sur la carte de CentraleSupélec. Plus tu es proche, plus tu marques de points.",
+      "home.legendGuess": "Ta réponse",
+      "home.legendTruth": "Le bon endroit",
+      "home.pick": "Choisis ton mode",
+      "home.classic": "Classique",
+      "home.classicText": "5 photos, sans limite de temps. Prends le temps d’observer avant de placer ton point.",
+      "home.compText": "15 secondes par manche. Un classement à part, remis à zéro chaque lundi à minuit.",
+      "home.multiText": "Crée un salon, partage le code et jouez en même temps sur les mêmes photos. L’hôte règle le minuteur.",
+      "home.play": "Jouer",
+      "home.playClassicAria": "Jouer en mode classique",
+      "home.playCompAria": "Jouer en mode compétitif",
+      "home.topAll": "Meilleurs scores",
+      "home.noScores": "Aucun score pour l’instant. Sois le premier !",
+      "home.loadError": "Classement indisponible pour le moment.",
+      "home.code": "Code du salon",
+      "home.join": "Rejoindre",
+      "home.create": "Créer un salon",
+      "home.codeError": "Entre un code de 4 à 6 caractères.",
+      "home.board": "Classement général",
+      "home.add": "Ajouter une photo",
+      "home.heroCta": "Commencer une partie",
+      "home.resetIn": "Remise à zéro dans {t}"
     },
     en: {
       "lang.label": "Language",
-      "back": "Back to the game",
+      "back": "Back to home",
       "pts": "pts",
 
       "photo.alt": "Photo of a campus location to find on the map",
@@ -321,7 +368,54 @@
       "mp.err.hostLeft": "The host left the game.",
       "mp.err.invalid": "Invalid game (photo not allowed).",
       "mp.err.network": "Could not connect: {err}",
-      "mp.err.lib": "Could not load multiplayer. Check your connection."
+      "mp.err.lib": "Could not load multiplayer. Check your connection.",
+
+      // Competitive mode and weekly leaderboard
+      "time.d": "d",
+      "time.h": "h",
+      "time.min": "min",
+      "start.badgeComp": "Competitive",
+      "start.titleComp": "Competitive mode",
+      "start.leadComp": "{n} photos, {s} seconds per round. If you haven’t placed a point in time, the round scores 0.",
+      "comp.resetIn": "Leaderboard resets in {t}",
+      "top3.week": "This week’s top 3",
+      "end.topWeek": "Best scores this week",
+      "res.timeout": "Time’s up",
+      "res.timeoutText": "No answer: 0 points. ",
+      "cl.tabClassic": "Classic",
+      "cl.tabComp": "Competitive",
+      "cl.tabsLabel": "Choose the leaderboard",
+      "cl.titleComp": "This week’s leaderboard",
+      "cl.leadComp": "Competitive mode: 15 seconds per round. Resets every Monday at midnight.",
+      "cl.resetIn": "Resets in {t}",
+      "cl.prevTitle": "Last week’s podium",
+      "cl.prevEmpty": "No scores last week.",
+      "cl.emptyComp": "No scores this week yet. Be the first to play!",
+
+      // Home page
+      "home.title": "Where on campus was this photo taken?",
+      "home.lead": "Find the spot on the CentraleSupélec map. The closer you are, the more points you score.",
+      "home.legendGuess": "Your answer",
+      "home.legendTruth": "The right spot",
+      "home.pick": "Pick a mode",
+      "home.classic": "Classic",
+      "home.classicText": "5 photos, no time limit. Take your time to look around before placing your point.",
+      "home.compText": "15 seconds per round. A separate leaderboard that resets every Monday at midnight.",
+      "home.multiText": "Create a room, share the code and play at the same time on the same photos. The host sets the timer.",
+      "home.play": "Play",
+      "home.playClassicAria": "Play classic mode",
+      "home.playCompAria": "Play competitive mode",
+      "home.topAll": "Best scores",
+      "home.noScores": "No scores yet. Be the first!",
+      "home.loadError": "Leaderboard unavailable right now.",
+      "home.code": "Room code",
+      "home.join": "Join",
+      "home.create": "Create a room",
+      "home.codeError": "Enter a code of 4 to 6 characters.",
+      "home.board": "Leaderboard",
+      "home.add": "Add a photo",
+      "home.heroCta": "Start a game",
+      "home.resetIn": "Resets in {t}"
     }
   };
 
@@ -336,6 +430,10 @@
     let s = (DICT[lang] && DICT[lang][key]) ?? DICT.fr[key] ?? key;
     if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
     return s;
+  };
+  window.leftText = (ms) => {
+    const t = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600), m = Math.floor((t % 3600) / 60);
+    return [d ? d + " " + tr("time.d") : "", d || h ? h + " " + tr("time.h") : "", m + " " + tr("time.min")].filter(Boolean).join(" ");
   };
   window.ordinal = (n) => {
     if (lang === "fr") return n === 1 ? "1er" : n + "e";

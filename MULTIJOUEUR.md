@@ -2,8 +2,8 @@
 
 ## Comment ça se joue
 
-1. Sur l'écran de départ, un joueur clique sur **Multijoueur** → **Créer un salon**. Il reçoit un code à 4 caractères (ex. `7K6N`) et devient l'**hôte**.
-2. Les autres cliquent sur **Multijoueur** et entrent le code, ou ouvrent le **lien d'invitation** (bouton « Copier le lien d'invitation », qui ajoute `?salon=CODE` à l'adresse).
+1. Sur la page d'accueil, un joueur clique sur **Créer un salon** dans la carte **Multijoueur**. Il reçoit un code à 4 caractères (ex. `7K6N`) et devient l'**hôte**.
+2. Les autres entrent le code dans la carte **Multijoueur** de l'accueil, ou ouvrent le **lien d'invitation** (bouton « Copier le lien d'invitation » : `jeu.html?mode=multi&salon=CODE`).
 3. L'hôte choisit le nombre de manches et le **minuteur** (aucun, 15 s, 30 s, 1 min, 2 min) puis lance la partie.
 4. Tout le monde voit **la même photo en même temps**. À droite de l'écran, le tableau **Scores en direct** se met à jour : une coche ✓ apparaît quand un joueur a validé, les points de la manche ne sont dévoilés qu'une fois la manche terminée.
 5. La manche se termine quand tous ont validé, ou à la fin du minuteur (le point déjà placé est validé automatiquement, sinon 0 point). La carte montre alors la réponse de chaque joueur. L'hôte passe à la manche suivante quand il veut, sinon elle démarre seule après 12 s.
@@ -24,11 +24,11 @@
 | `multi_games.sql` | Table de l'historique (facultatif). |
 | `tests/multi-core.test.js` | Tests automatiques du moteur : `node tests/multi-core.test.js` |
 
-Les deux scripts sont chargés en fin de `index.html`. Le jeu solo n'est modifié que par deux lignes (bouton de validation et textes du bouton), qui ne s'activent qu'en partie multijoueur.
+Les deux scripts sont chargés en fin de `jeu.html`, la page du jeu. Le jeu solo n'est modifié que par deux lignes (bouton de validation et textes du bouton), qui ne s'activent qu'en partie multijoueur.
 
 ## Tester sans Supabase
 
-Ajouter `?mp=local` à l'adresse (ex. `index.html?mp=local`) : les onglets d'un même navigateur peuvent alors jouer ensemble.
+Ajouter `&mp=local` à l'adresse (ex. `jeu.html?mode=multi&mp=local`) : les onglets d'un même navigateur peuvent alors jouer ensemble.
 
 ## Limites connues
 

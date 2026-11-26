@@ -1,6 +1,6 @@
 // Multijoueur de CSguessr : transport temps réel + interface (salon, scores en direct, classement final, historique).
 // La logique de la partie est dans multi-core.js (testée à part) ; ce fichier la relie à Supabase Realtime et à l'écran.
-// À charger APRÈS le script du jeu dans index.html (il réutilise sa carte, ses variables et ses fonctions).
+// À charger APRÈS le script du jeu dans jeu.html (il réutilise sa carte, ses variables et ses fonctions).
 //
 // - Avec de vraies clés Supabase (config.js) : les joueurs se retrouvent via un canal Realtime « csguessr-CODE ».
 //   Rien n'est écrit en base pendant la partie : les scores vivent dans les pages ouvertes et disparaissent à leur fermeture.
@@ -156,8 +156,7 @@
     await sess.join();
   }
 
-  $("mpBtn").addEventListener("click", () => { if (PHOTOS.length) openMenu(); });
-  $("mpBack").addEventListener("click", () => { $("mp").hidden = true; });
+  $("mpBack").addEventListener("click", () => { location.href = "index.html"; });   // retour à l'accueil
   $("mpCreate").addEventListener("click", () => enter(true));
   $("mpJoin").addEventListener("click", () => enter(false));
   $("mpCode").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); enter(false); } });
@@ -213,7 +212,7 @@
   });
 
   $("mpCopy").addEventListener("click", async () => {
-    const link = location.origin + location.pathname + "?salon=" + sess.state.code + (forceLocal ? "&mp=local" : "");
+    const link = location.origin + location.pathname + "?mode=multi&salon=" + sess.state.code + (forceLocal ? "&mp=local" : "");
     let ok = false;
     try { await navigator.clipboard.writeText(link); ok = true; } catch {}
     if (!ok) { window.prompt(T("mp.copy"), link); return; }
@@ -343,10 +342,10 @@
   }
 
   function startTick() { stopTick(); tick = setInterval(onTick, 250); onTick(); }
-  function stopTick() { if (tick) clearInterval(tick); tick = null; lastKey = ""; $("mpTimerPill").hidden = true; }
+  function stopTick() { if (tick) clearInterval(tick); tick = null; lastKey = ""; $("timerPill").hidden = true; }
   function onTick() {
     if (!sess) return;
-    const S = sess.state, pill = $("mpTimerPill");
+    const S = sess.state, pill = $("timerPill");
     let key = "";
     if (S.phase === "round" && S.deadline) {
       const s = Math.ceil((sess.timeLeft() || 0) / 1000);
@@ -459,7 +458,7 @@
   function onClosed(d) {
     const reason = d.reason, detail = d.detail;
     const wasPlaying = cleanup();
-    if (reason === "left") { if (!wasPlaying) openMenu(); return; }
+    if (reason === "left") { openMenu(); return; }
     openMenu();
     setErr(T("mp.err." + reason, { err: detail || "" }));
   }
@@ -475,6 +474,7 @@
   });
 
   // Lien d'invitation : ?salon=ABCD ouvre directement le menu avec le code rempli
+  // Page du mode multijoueur (jeu.html?mode=multi) : le menu s'ouvre tout de suite ; ?salon=CODE pré-remplit le code
   const invited = MC.normalizeCode(new URLSearchParams(location.search).get("salon"));
-  if (invited.length >= 4) openMenu(invited);
+  if (MODE === "multi") openMenu(invited.length >= 4 ? invited : undefined);
 })();

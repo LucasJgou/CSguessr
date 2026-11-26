@@ -1,16 +1,23 @@
-// Classement du jeu : un seul score par joueur (son meilleur), le pseudo étant comparé sans tenir compte des majuscules.
-// - Si config.js contient de vraies clés Supabase : classement PARTAGÉ (table « scores » + vue « scores_best », voir scores.sql et scores_best.sql).
+// Classements du jeu : un seul score par joueur (son meilleur), le pseudo étant comparé sans tenir compte des majuscules.
+// Deux classements indépendants sont créés en bas de ce fichier :
+//  - Scoreboard        : mode classique, tous les scores depuis le début (scores.sql + scores_best.sql)
+//  - CompetitiveBoard  : mode compétitif, remis à zéro chaque lundi à 00:00 heure de Paris (scores_competitive.sql)
+// - Si config.js contient de vraies clés Supabase : classement PARTAGÉ.
 // - Sinon : classement stocké dans ce navigateur uniquement (localStorage), pratique pour tester.
-const Scoreboard = (() => {
-  const LS_KEY = "geoguessr_scores_v1";
+// Le classement hebdomadaire a besoin de weekly.js, à charger avant ce fichier.
+const makeScoreboard = (opts) => {
+  const LS_KEY = opts.lsKey;
+  const weekly = !!opts.weekly;
   const remote = typeof SUPABASE_URL === "string" && typeof SUPABASE_KEY === "string"
     && !SUPABASE_URL.includes("VOTRE-PROJET") && !SUPABASE_KEY.includes("VOTRE_CLE");
   const root = remote ? SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/" : null;
   const H = remote ? { apikey: SUPABASE_KEY, ...(SUPABASE_KEY.startsWith("eyJ") ? { Authorization: "Bearer " + SUPABASE_KEY } : {}) } : {};
   const MAX_ROWS = 1000;   // nombre maximum de joueurs pris en compte pour le classement et le calcul du rang
 
-  const readLocal = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } };
+  const readAll = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } };
   const writeLocal = (a) => { try { localStorage.setItem(LS_KEY, JSON.stringify(a)); } catch {} };
+  // En local, les scores de toutes les semaines sont gardés mais seule la semaine demandée est comptée
+  const readLocal = (week) => (weekly ? readAll().filter((r) => r.w === week) : readAll());
 
   async function check(r, step) {
     if (r.ok) return r;
@@ -31,12 +38,21 @@ const Scoreboard = (() => {
     return [...m.values()].sort((a, b) => b.score - a.score || a.ts - b.ts);
   }
 
-  // Liste des meilleurs scores (un par joueur). Utilise la vue « scores_best » ; si elle n'existe pas encore, repli sur la table.
+  // Lit les meilleurs scores d'une semaine précise directement dans la table (classement hebdomadaire uniquement)
+  async function fromTable(week, n) {
+    const r = await fetch(root + opts.table + "?select=pseudo,score,created_at&week_start=eq." + week + "&order=score.desc,created_at.asc&limit=" + MAX_ROWS, { headers: H });
+    await check(r, "lecture");
+    return bests(await r.json()).slice(0, n);
+  }
+
+  // Liste des meilleurs scores (un par joueur). Utilise la vue ; si elle n'existe pas encore, repli sur la table.
   async function loadBests(n) {
-    if (!remote) return bests(readLocal()).slice(0, n);
-    let r = await fetch(root + "scores_best?select=key,pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + n, { headers: H });
+    const week = weekly ? Weekly.weekStart() : null;
+    if (!remote) return bests(readLocal(week)).slice(0, n);
+    let r = await fetch(root + opts.view + "?select=key,pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + n, { headers: H });
     if (r.status === 404) {
-      r = await fetch(root + "scores?select=pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + MAX_ROWS, { headers: H });
+      if (weekly) return fromTable(week, n);
+      r = await fetch(root + opts.table + "?select=pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + MAX_ROWS, { headers: H });
       await check(r, "lecture");
       return bests(await r.json()).slice(0, n);
     }
@@ -47,16 +63,24 @@ const Scoreboard = (() => {
   const top = (n = 3) => loadBests(n);
   const all = (n = 100) => loadBests(n);
 
+  // Podium de la semaine précédente (classement hebdomadaire uniquement)
+  async function previous(n = 3) {
+    const prev = Weekly.prevWeekStart();
+    if (!remote) return bests(readLocal(prev)).slice(0, n);
+    return fromTable(prev, n);
+  }
+
   // Enregistre le score et renvoie { rank, total, best } : rang du joueur d'après SON MEILLEUR score, parmi tous les joueurs
   async function submit(pseudo, score) {
     pseudo = String(pseudo).trim().slice(0, 16);
     score = Math.max(0, Math.round(score));
     if (!remote) {
-      const list = readLocal();
-      list.push({ pseudo, score, t: Date.now() });
+      const list = readAll();
+      list.push({ pseudo, score, t: Date.now(), ...(weekly ? { w: Weekly.weekStart() } : {}) });
       writeLocal(list);
     } else {
-      const r = await fetch(root + "scores", {
+      // la semaine (week_start) est fixée par la base : le navigateur n'envoie que le pseudo et le score
+      const r = await fetch(root + opts.table, {
         method: "POST",
         headers: { ...H, "Content-Type": "application/json", Prefer: "return=minimal" },
         body: JSON.stringify({ pseudo, score })
@@ -73,5 +97,8 @@ const Scoreboard = (() => {
     } catch (e) { console.error(e); return { rank: null, total: null, best: score }; }
   }
 
-  return { top, all, submit, shared: remote };
-})();
+  return { top, all, previous, submit, shared: remote };
+};
+
+const Scoreboard = makeScoreboard({ table: "scores", view: "scores_best", lsKey: "geoguessr_scores_v1", weekly: false });
+const CompetitiveBoard = makeScoreboard({ table: "scores_comp", view: "scores_comp_best", lsKey: "geoguessr_scores_comp_v1", weekly: true });

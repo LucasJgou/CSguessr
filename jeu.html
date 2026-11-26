@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CSguessr – Devine où tu es à CentraleSupélec</title>
+<meta name="description" content="Devine où tu es sur le campus de CentraleSupélec : des photos, un classement, et des jetons pour ouvrir des boosters Wikimaster.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CSguessr – Devine où tu es à CentraleSupélec">
+<meta property="og:description" content="Retrouve sur la carte l’endroit où la photo a été prise, grimpe au classement et gagne des jetons Wikimaster.">
+<meta property="og:image" content="https://lucasjgou.github.io/CSguessr/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5P9NMJ49"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SSS4EVD5M4');
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #10252d;
+    --paper: #f5f6f2;
+    --line: #c9d0cb;
+    --signal: #f0b429;
+    --good: #2f9e6b;
+    --bad: #d2493f;
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--font); background: var(--ink); color: var(--paper); overflow: hidden; }
+
+  /* Photo plein écran */
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0a1a20; }
+  #photo { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+  #stage.cover #photo { object-fit: cover; cursor: zoom-out; }
+  #missing { position: absolute; padding: 1rem 1.25rem; border: 1px dashed var(--line); border-radius: 8px; display: none; text-align: center; max-width: 80vw; }
+
+  /* Bandeau d'info */
+  #hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+  .pill { background: rgba(16, 37, 45, .85); backdrop-filter: blur(6px); border-radius: 999px; padding: .45rem .95rem; font-weight: 600; font-size: .95rem; }
+
+  /* Carte : petite en coin, grande au survol ou au toucher */
+  #mapwrap {
+    position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    width: min(340px, 46vw); height: min(240px, 32vh);
+    background: var(--paper); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+    display: flex; flex-direction: column;
+    transition: width .22s ease, height .22s ease;
+    z-index: 500;
+  }
+  #mapwrap.open, #mapwrap:hover { width: min(880px, calc(100vw - 24px)); height: min(620px, calc(100vh - 90px)); }
+  #map { flex: 1; min-height: 0; }
+  #toggle { display: none; position: absolute; top: 8px; left: 8px; z-index: 1000; border: 0; border-radius: 8px; padding: .4rem .7rem; font: 600 .85rem var(--font); background: var(--ink); color: var(--paper); }
+  #guess { border: 0; padding: .9rem; font: 800 1rem var(--font); background: var(--signal); color: var(--ink); cursor: pointer; }
+  #guess:disabled { background: var(--line); color: #6a7771; cursor: not-allowed; }
+  #guess:focus-visible, #toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  @media (hover: none) { #mapwrap:hover:not(.open) { width: min(340px, 46vw); height: min(240px, 32vh); } #toggle { display: block; } }
+
+  /* Résultat */
+  #result {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 900; width: min(420px, calc(100vw - 32px));
+    background: var(--paper); color: var(--ink); border-radius: 16px; padding: 1.5rem;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .55); display: none;
+  }
+  #result h2 { margin: 0 0 .25rem; font-size: 1.6rem; font-weight: 800; }
+  #result p { margin: .25rem 0 1rem; font-size: 1.05rem; }
+  #result.corner { top: auto; bottom: 12px; left: 12px; transform: none; width: min(300px, calc(100vw - 24px)); z-index: 600; padding: 1rem; }
+  #result.corner h2 { font-size: 1.2rem; }
+  #result.corner p { font-size: .95rem; }
+
+  .hudright { display: flex; gap: 8px; }
+  #boardlink { pointer-events: auto; color: var(--paper); text-decoration: none; }
+  #boardlink:hover, #boardlink:focus-visible { background: var(--signal); color: var(--ink); outline: none; }
+  .hudright { margin-left: auto; align-items: center; }
+  @media (max-width: 640px) {
+    .pill { font-size: .78rem; padding: .4rem .65rem; }
+    #hud, .hudright { gap: 6px; }
+    #hud { flex-wrap: wrap; row-gap: 6px; }   /* sur téléphone : 2 lignes, rien ne sort de l'écran */
+    #board { top: calc(max(12px, env(safe-area-inset-top)) + 96px); }
+  }
+  #addlink { pointer-events: auto; color: var(--paper); text-decoration: none; }
+  #addlink:hover, #addlink:focus-visible { background: var(--signal); color: var(--ink); outline: none; }
+  #missing a { color: var(--signal); }
+
+  /* Classement à gauche */
+  #board { position: fixed; left: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 54px); width: min(220px, 42vw);
+    background: rgba(16, 37, 45, .85); backdrop-filter: blur(6px); border-radius: 14px; padding: .7rem .85rem; z-index: 300; pointer-events: none; }
+  #board h2 { margin: 0 0 .4rem; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+  .scores { list-style: none; margin: 0; padding: 0; }
+  .scores li { display: flex; align-items: baseline; gap: .5rem; padding: .2rem 0; font-size: .95rem; }
+  .scores .pos { font-weight: 800; width: 1.2rem; color: var(--signal); }
+  .scores .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .scores .pts { font-variant-numeric: tabular-nums; font-weight: 800; }
+  .scores .empty { color: #c3cec9; font-size: .9rem; }
+
+  /* Fin de partie */
+  #end { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 26, 32, .92); overflow-y: auto; }
+  .endcard { width: min(480px, 100%); background: var(--paper); color: var(--ink); border-radius: 20px; padding: 1.75rem 1.5rem; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.55); margin: auto; }
+  .eyebrow { margin: 0; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; color: #5b6b66; }
+  .bigscore { font-weight: 800; font-size: clamp(3.5rem, 16vw, 5.5rem); line-height: 1.05; margin: .25rem 0 .5rem; font-variant-numeric: tabular-nums; }
+  .bigscore small { font-size: 1.1rem; font-weight: 600; color: #5b6b66; margin-left: .35rem; }
+  .endcard label { display: block; font-weight: 600; margin: 1rem 0 .4rem; }
+  .endcard input { width: 100%; padding: .8rem; border: 2px solid var(--line); border-radius: 10px; font: 600 1.05rem var(--font); text-align: center; background: #fff; color: var(--ink); }
+  .endcard input:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-color: var(--ink); }
+  .endcard button { width: 100%; margin-top: .8rem; border: 0; border-radius: 12px; padding: .95rem; font: 800 1.05rem var(--font); background: var(--signal); color: var(--ink); cursor: pointer; }
+  .endcard button:disabled { background: var(--line); color: #6a7771; cursor: wait; }
+  .endcard button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .endcard a.secbtn { display: block; margin-top: .6rem; padding: .85rem; border: 2px solid var(--ink); border-radius: 12px; font: 800 1rem var(--font); color: var(--ink); text-decoration: none; text-align: center; }
+  .endcard a.secbtn:hover { background: var(--ink); color: var(--paper); }
+  .endcard a.secbtn:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+  #endRank { font-weight: 800; font-size: clamp(1.8rem, 8vw, 2.6rem); line-height: 1.1; }
+  #endRank small { display: block; font-size: 1rem; font-weight: 600; color: #5b6b66; margin-top: .2rem; }
+  #endMsg { font-size: 1.1rem; margin: .6rem 0 1rem; }
+  #endTop { background: rgba(16,37,45,.07); border-radius: 12px; padding: .6rem .9rem; text-align: left; }
+  #endTop .scores li { font-size: 1.05rem; }
+  #endTop .scores .pos { color: var(--ink); }
+  #endResult h3 { margin: 1rem 0 .4rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #5b6b66; text-align: left; }
+
+  /* États de la page : « intro » = écran de départ, « playing » = partie en cours, aucune classe = fin de partie */
+  #start { position: fixed; inset: 0; z-index: 350; display: none; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
+  body.intro #start { display: flex; }
+  .startcard { pointer-events: auto; width: min(340px, 100%); background: var(--paper); color: var(--ink); border-radius: 18px; padding: 1.25rem; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .55); }
+  .startcard h1 { margin: 0 0 .25rem; font-size: 1.7rem; font-weight: 800; }
+  .startcard p { margin: 0 0 1rem; }
+  .startcard button { width: 100%; border: 0; border-radius: 12px; padding: .95rem; font: 800 1.05rem var(--font); background: var(--signal); color: var(--ink); cursor: pointer; }
+  .startcard button:disabled { background: var(--line); color: #6a7771; cursor: wait; }
+  .startcard button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #photo { transition: filter .35s ease; }
+  body.intro #photo { filter: grayscale(1) blur(8px) brightness(.55); pointer-events: none; cursor: default; }
+  body.intro #mapwrap { visibility: hidden; pointer-events: none; }
+  /* Pendant la partie, on ne garde que la manche et le score : le reste revient à la fin */
+  body.playing #board, body.playing #wiki, body.playing #addlink, body.playing #boardlink, body.playing .langsw { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { #mapwrap { transition: none; } #photo { transition: none; } }
+
+  /* ---------- Multijoueur ---------- */
+  .startcard .mpbtn { margin-top: .6rem; background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+  .startcard .mpbtn:hover { background: var(--ink); color: var(--paper); }
+  #mp, #mpFinal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 26, 32, .92); overflow-y: auto; }
+  #mp { z-index: 1900; }
+  #mpFinal { z-index: 2000; }
+  #mp[hidden], #mpFinal[hidden], #mp [hidden] { display: none; }
+  .mpcard { text-align: left; }
+  .mpcard .eyebrow, .mpcard h3 { text-align: center; }
+  .mpcard h3 { margin: 1.2rem 0 .4rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #5b6b66; }
+  .mpcard select { width: 100%; padding: .7rem; border: 2px solid var(--line); border-radius: 10px; font: 600 1.05rem var(--font); background: #fff; color: var(--ink); }
+  .mpcard select:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-color: var(--ink); }
+  .endcard button.ghost { background: transparent; border: 2px solid var(--ink); color: var(--ink); }
+  .endcard button.ghost:hover { background: var(--ink); color: var(--paper); }
+  .mpjoin { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-top: .8rem; }
+  .mpjoin input { margin: 0; text-transform: uppercase; letter-spacing: .2em; }
+  .mpjoin button { width: auto; margin: 0; padding: .8rem 1.1rem; }
+  .mperr { min-height: 1.3em; margin: .6rem 0 0; color: var(--bad); font-weight: 600; text-align: center; }
+  .mpnote { margin: .6rem 0 0; font-size: .85rem; color: #5b6b66; text-align: center; }
+  .mpcode { text-align: center; margin-top: .8rem; }
+  .mpcode small { display: block; font-weight: 600; color: #5b6b66; }
+  .mpcode strong { display: block; font-size: clamp(2.2rem, 11vw, 3rem); letter-spacing: .25em; padding-left: .25em; font-weight: 800; line-height: 1.15; }
+  .mpcode button { margin-top: .4rem; padding: .6rem; font-size: .95rem; }
+  .mplist { list-style: none; margin: 0; padding: 0; }
+  .mplist li { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .mplist .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mplist .badge { font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: .1rem .5rem; border-radius: 999px; background: rgba(16, 37, 45, .1); }
+  .mplist .badge.host { background: var(--signal); }
+  .mphist { list-style: none; margin: 0; padding: 0; font-size: .92rem; }
+  .mphist li { display: flex; gap: .6rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+  .mphist .when { color: #5b6b66; white-space: nowrap; }
+  .mphist .who { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mphist .n { color: #5b6b66; white-space: nowrap; }
+  .mphist .empty { color: #5b6b66; justify-content: center; border: 0; }
+  .mpstarting { text-align: center; font-weight: 800; font-size: 1.15rem; margin: 1rem 0 .2rem; }
+  #mpWait { text-align: center; font-weight: 600; margin: 1rem 0 .4rem; }
+
+  #mpboard { display: none; position: fixed; left: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 54px); width: min(250px, 46vw); max-height: 45vh; overflow-y: auto;
+    background: rgba(16, 37, 45, .88); backdrop-filter: blur(6px); border-radius: 14px; padding: .7rem .85rem; z-index: 300; }
+  body.mp #mpboard { display: block; }
+  #mpboard h2 { margin: 0 0 .4rem; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+  #mpboard .scores li { gap: .4rem; }
+  #mpboard .scores li.me .who { color: var(--signal); }
+  .scores li.gone { opacity: .5; }
+  .scores .plus { font-size: .8rem; font-weight: 700; color: #7fd6ab; }
+  #timerPill { font-variant-numeric: tabular-nums; min-width: 4.2ch; text-align: center; }
+  #timerPill.urgent { background: var(--bad); color: #fff; }
+  #mpQuit { pointer-events: auto; border: 0; cursor: pointer; color: var(--paper); font-family: var(--font); }
+  #mpQuit:hover, #mpQuit:focus-visible { background: var(--bad); outline: none; }
+  .mptip { background: rgba(16, 37, 45, .9); border: 0; color: #f5f6f2; font: 700 .75rem var(--font); box-shadow: none; padding: .15rem .45rem; }
+  .mptip::before { display: none; }
+  #mpFinalList { list-style: none; margin: .6rem 0 .2rem; padding: 0; text-align: left; }
+  #mpFinalList li { display: flex; align-items: baseline; gap: .6rem; padding: .5rem .2rem; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
+  #mpFinalList li.me { background: rgba(240, 180, 41, .22); border-radius: 8px; }
+  #mpFinalList li:first-child .pos { font-size: 1.5rem; }
+  #mpFinalList .pos { font-weight: 800; width: 1.8rem; text-align: center; }
+  #mpFinalList .who { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+  #mpFinalList .who small { display: block; font-weight: 600; font-size: .78rem; color: #5b6b66; }
+  #mpFinalList .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+  #mpSaveMsg { text-align: center; font-size: .9rem; color: #5b6b66; margin: .8rem 0 0; }
+  /* Modes de jeu : ?mode=solo | competitive | multi */
+  body[data-mode="multi"].intro #start { display: none; }
+  .startcard .startback { display: block; margin-top: .7rem; font-weight: 600; font-size: .95rem; color: var(--ink); text-align: center; }
+  .startweek { margin: -.4rem 0 1rem; font-size: .9rem; font-weight: 600; color: #5b6b66; }
+  .startcard .badge15[hidden] { display: none; }
+  .startcard .badge15 { display: inline-block; margin-bottom: .5rem; padding: .15rem .6rem; border-radius: 999px; background: var(--signal); color: var(--ink); font-weight: 800; font-size: .85rem; }
+  @media (max-width: 640px) { #mpboard { top: calc(max(12px, env(safe-area-inset-top)) + 96px); } }
+</style>
+</head>
+<body class="intro">
+
+<div id="stage">
+  <img id="photo" data-i18n-alt="photo.alt" alt="">
+  <div id="missing"></div>
+</div>
+
+<div id="hud">
+  <div class="pill" id="round">Manche 1 / 5</div>
+  <div class="pill" id="timerPill" hidden></div>
+  <a class="pill" id="addlink" href="ajouter.html" data-i18n="add">Ajouter une photo</a>
+  <div class="hudright">
+    <span data-langswitch></span>
+    <a class="pill" id="boardlink" href="classement.html" data-i18n="board.link">Classement général</a>
+    <button class="pill" id="mpQuit" type="button" hidden data-i18n="mp.quit">Quitter</button>
+    <div class="pill" id="score">0 pts</div>
+  </div>
+</div>
+
+<aside id="board" data-i18n-aria-label="board.aria">
+  <h2 data-i18n="top3">Top 3</h2>
+  <ol class="scores" id="boardList"></ol>
+</aside>
+
+<aside id="mpboard" data-i18n-aria-label="mp.live">
+  <h2 data-i18n="mp.live">Scores en direct</h2>
+  <ol class="scores" id="mpBoardList" aria-live="polite"></ol>
+</aside>
+
+<div id="mapwrap">
+  <button id="toggle" type="button">Agrandir la carte</button>
+  <div id="map"></div>
+  <button id="guess" type="button" disabled>Clique sur la carte pour placer ton point</button>
+</div>
+
+<div id="start">
+  <div class="startcard">
+    <span class="badge15" id="startBadge" hidden data-i18n="start.badgeComp">Compétitif</span>
+    <h1 id="startTitle" data-i18n="start.title">CSguessr</h1>
+    <p id="startLead"></p>
+    <p class="startweek" id="startWeek" hidden></p>
+    <button type="button" id="startBtn" data-i18n="start.btn" disabled>Commencer la partie</button>
+    <a class="startback" href="index.html" data-i18n="back">Retour à l’accueil</a>
+    <p class="creditline" data-credits-line></p>
+  </div>
+</div>
+
+<!-- Multijoueur : menu (créer / rejoindre) et salon d'attente -->
+<div id="mp" role="dialog" aria-modal="true" aria-labelledby="mpTitle" hidden>
+  <div class="endcard mpcard">
+    <p class="eyebrow" id="mpTitle" data-i18n="mp.title">Multijoueur</p>
+
+    <section id="mpMenu">
+      <label for="mpPseudo" data-i18n="mp.pseudo">Ton pseudo</label>
+      <input id="mpPseudo" maxlength="16" autocomplete="nickname" data-i18n-placeholder="end.placeholder" placeholder="Ex : Marie">
+      <button type="button" id="mpCreate" data-i18n="mp.create">Créer un salon</button>
+      <div class="mpjoin">
+        <input id="mpCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-placeholder="mp.codePh" data-i18n-aria-label="mp.codePh" placeholder="CODE">
+        <button type="button" id="mpJoin" data-i18n="mp.join">Rejoindre</button>
+      </div>
+      <p class="mperr" id="mpErr" role="alert"></p>
+      <p class="mpnote" id="mpLocalNote" data-i18n="mp.localNote" hidden>Mode local : seuls les onglets de ce navigateur peuvent jouer ensemble.</p>
+      <h3 data-i18n="mp.history">Dernières parties</h3>
+      <ol class="mphist" id="mpHistory"></ol>
+      <button type="button" id="mpBack" class="ghost" data-i18n="mp.back">Retour</button>
+    </section>
+
+    <section id="mpLobby" hidden>
+      <div class="mpcode" id="mpInvite">
+        <small data-i18n="mp.code">Code du salon</small>
+        <strong id="mpCodeShow"></strong>
+        <button type="button" id="mpCopy" class="ghost" data-i18n="mp.copy">Copier le lien d’invitation</button>
+      </div>
+      <h3 id="mpPlayersTitle"></h3>
+      <ul class="mplist" id="mpPlayers" aria-live="polite"></ul>
+      <div id="mpHostOpts">
+        <label for="mpRounds" data-i18n="mp.rounds">Nombre de manches</label>
+        <select id="mpRounds"></select>
+        <label for="mpTimer" data-i18n="mp.timer">Minuteur par manche</label>
+        <select id="mpTimer"></select>
+        <button type="button" id="mpStart" data-i18n="mp.start">Lancer la partie</button>
+      </div>
+      <p id="mpWait" data-i18n="mp.waitHost">En attente du lancement par l’hôte…</p>
+      <p class="mpstarting" id="mpStarting" data-i18n="mp.starting" hidden>La partie commence…</p>
+      <button type="button" id="mpLeave" class="ghost" data-i18n="mp.leave">Quitter le salon</button>
+    </section>
+  </div>
+</div>
+
+<!-- Multijoueur : classement final -->
+<div id="mpFinal" role="dialog" aria-modal="true" aria-labelledby="mpFinalTitle" hidden>
+  <div class="endcard">
+    <p class="eyebrow" id="mpFinalTitle" data-i18n="mp.final">Classement final</p>
+    <ol id="mpFinalList"></ol>
+    <button type="button" id="mpSave" data-i18n="mp.save">Sauvegarder dans l’historique</button>
+    <button type="button" id="mpMenuBtn" class="ghost" data-i18n="end.menu">Retour au menu</button>
+    <p id="mpSaveMsg" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="result" role="dialog" aria-live="polite">
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+</div>
+
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="endcard">
+    <p class="eyebrow" id="endTitle" data-i18n="end.title">Partie terminée</p>
+    <div class="bigscore"><span id="endScore">0</span><small id="endMax">pts</small></div>
+
+    <form id="pseudoForm">
+      <label for="pseudo" data-i18n="end.label">Ton pseudo pour le classement</label>
+      <input id="pseudo" maxlength="16" autocomplete="nickname" required data-i18n-placeholder="end.placeholder" placeholder="Ex : Marie">
+      <button type="submit" id="saveBtn" data-i18n="end.save">Enregistrer mon score</button>
+    </form>
+
+    <div id="endResult" hidden>
+      <div id="endRank"></div>
+      <p id="endMsg"></p>
+      <h3 id="endTopTitle" data-i18n="end.top">Meilleurs scores</h3>
+      <div id="endTop"><ol class="scores" id="endTopList"></ol></div>
+      <button type="button" id="replay" data-i18n="end.menu">Retour au menu</button>
+      <a class="secbtn" id="endBoardLink" href="classement.html" data-i18n="end.viewBoard">Voir le classement général</a>
+      <p class="creditline" data-credits-line></p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="weekly.js"></script>
+<script src="scoreboard.js"></script>
+<script src="i18n.js"></script>
+<script src="credits.js"></script>
+<script src="claim.js"></script>
+<script src="photos.js"></script>
+<script>
+/* ============ À MODIFIER ============ */
+
+// Ligne i de COORDS (photos.js)  <->  photos/photo_i.jpg
+const PHOTOS = COORDS.map(([lat, lng], i) => ({ file: "photos/photo_" + (i + 1) + ".jpg", lat, lng }));
+
+const ROUNDS = 5;            // nombre de manches par partie
+const CENTER = [48.7099, 2.1693]; // centre du campus
+const START_ZOOM = 16;
+const SCALE_M = 100;         // plus il est grand, plus le barème est indulgent
+const MAX_POINTS = 5000;     // points max par manche
+const COMP_SECONDS = 15;     // mode compétitif : durée d'une manche, en secondes
+
+// Mode choisi sur la page d'accueil : jeu.html?mode=solo (classique) | competitive | multi
+const params = new URLSearchParams(location.search);
+const MODE = ["competitive", "multi"].includes(params.get("mode")) ? params.get("mode") : (params.get("salon") ? "multi" : "solo");
+const COMPETITIVE = MODE === "competitive";
+const Board = COMPETITIVE ? CompetitiveBoard : Scoreboard;   // chaque mode a son propre classement
+document.body.dataset.mode = MODE;
+
+/* ============ JEU ============ */
+
+const $ = (id) => document.getElementById(id);
+let round = 0, total = 0, order = [], guess = null, locked = false;
+let guessMarker = null, trueMarker = null, line = null;
+
+// Carte
+const ign = L.tileLayer(
+  "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+  { maxNativeZoom: 19, maxZoom: 20, attribution: "© IGN / Géoplateforme" }
+);
+const sat = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  { maxZoom: 19, attribution: "© Esri" }
+);
+const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { maxZoom: 19, attribution: "© OpenStreetMap" });
+
+const map = L.map("map", { center: CENTER, zoom: START_ZOOM, layers: [ign], zoomControl: true });
+L.control.layers({ "Satellite IGN": ign, "Satellite Esri": sat, "OpenStreetMap": osm }, null, { position: "topright" }).addTo(map);
+
+/* ---------- Textes (re-dessinés quand la langue change) ---------- */
+let result = null, endInfo = null, missing = null;
+
+function renderMissing() {
+  const m = $("missing");
+  if (!missing) { m.style.display = "none"; return; }
+  m.style.display = "block";
+  m.textContent = missing.kind === "none" ? tr("missing.none") : tr("missing.photo", { file: missing.file });
+}
+
+function renderResult() {
+  if (!result) return;
+  const { d, pts, last, timeout } = result;
+  if (timeout) {   // temps écoulé sans point placé (mode compétitif)
+    $("resTitle").textContent = tr("res.timeout");
+    $("resText").textContent = tr("res.timeoutText") + (last ? tr("res.over", { total, max: MAX_POINTS * order.length }) : "");
+    return;
+  }
+  $("resTitle").textContent = d < 15 ? tr("res.bullseye") : d < 80 ? tr("res.close") : tr("res.far", { d: Math.round(d) });
+  $("resText").textContent = (d < 15 ? tr("res.within") : "") + tr("res.dist", { d: Math.round(d), pts })
+    + (last ? tr("res.over", { total, max: MAX_POINTS * order.length }) : "");
+}
+
+function endMessage(rank, ratio) {
+  if (rank === 1) return tr("msg.record");
+  if (rank <= 3) return tr("msg.podium");
+  if (ratio >= 0.8) return tr("msg.m80");
+  if (ratio >= 0.5) return tr("msg.m50");
+  if (ratio >= 0.25) return tr("msg.m25");
+  return tr("msg.m0");
+}
+
+function renderEnd() {
+  if (!endInfo) return;
+  const el = $("endRank");
+  el.textContent = "";
+  if (endInfo.err) {
+    el.textContent = tr("end.notSaved");
+    $("endMsg").textContent = tr("end.unreachable", { err: endInfo.err });
+  } else if (endInfo.rank) {
+    el.append(tr("end.rank", { ord: ordinal(endInfo.rank) }));
+    const sub = document.createElement("small");
+    sub.textContent = tr(endInfo.nb > 1 ? "end.outOfN" : "end.outOf1", { n: endInfo.nb });
+    el.appendChild(sub);
+    $("endMsg").textContent = endInfo.best > endInfo.score ? tr("end.bestKept", { best: endInfo.best }) : endMessage(endInfo.rank, endInfo.ratio);
+  } else {
+    el.append(tr("end.saved"));
+    $("endMsg").textContent = tr("end.noRank") + endMessage(99, endInfo.ratio);
+  }
+}
+
+function renderTexts() {
+  $("startLead").textContent = COMPETITIVE ? tr("start.leadComp", { n: order.length || ROUNDS, s: COMP_SECONDS }) : tr("start.lead", { n: order.length || ROUNDS });
+  renderWeek();
+  if (order.length) $("round").textContent = tr("round", { n: round + 1, total: order.length });
+  $("score").textContent = total + " " + tr("pts");
+  $("toggle").textContent = $("mapwrap").classList.contains("open") ? tr("map.reduce") : tr("map.enlarge");
+  const last = order.length && round === order.length - 1;
+  if (locked) $("guess").textContent = last ? tr("btn.seeScore") : tr("btn.next");
+  else $("guess").textContent = guess ? tr("btn.validate") : tr("btn.place");
+  renderMissing();
+  renderResult();
+  renderEnd();
+  if (window.MPGame && MPGame.active) MPGame.renderTexts();   // multijoueur : textes du bouton selon l'état de la manche
+}
+
+/* ---------- Carte ---------- */
+map.on("click", (e) => {
+  if (locked) return;
+  guess = e.latlng;
+  if (guessMarker) guessMarker.setLatLng(guess);
+  else guessMarker = L.circleMarker(guess, { radius: 8, color: "#10252d", weight: 3, fillColor: "#f0b429", fillOpacity: 1 }).addTo(map);
+  $("guess").disabled = false;
+  renderTexts();
+});
+
+function resizeMap() { setTimeout(() => map.invalidateSize(), 260); }
+$("mapwrap").addEventListener("mouseenter", resizeMap);
+$("mapwrap").addEventListener("mouseleave", resizeMap);
+$("toggle").addEventListener("click", () => {
+  $("mapwrap").classList.toggle("open");
+  renderTexts();
+  resizeMap();
+});
+
+// Photo
+$("stage").addEventListener("click", (e) => { if (e.target.id === "photo") $("stage").classList.toggle("cover"); });
+$("photo").addEventListener("error", () => { missing = { kind: "photo", file: order[round].file }; renderMissing(); });
+$("photo").addEventListener("load", () => {
+  missing = null; renderMissing();
+  // mode compétitif : le temps ne court qu'à partir du moment où la photo est visible
+  if (COMPETITIVE && document.body.classList.contains("playing") && !locked && !timerId) startTimer();
+});
+
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function distance(a, b) { // haversine, en mètres
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function showEmpty() {
+  setMode("");
+  missing = { kind: "none" };
+  $("guess").disabled = true;
+  renderTexts();
+}
+
+function newGame() {
+  order = shuffle(PHOTOS).slice(0, Math.min(ROUNDS, PHOTOS.length));
+  round = 0; total = 0;
+  startRound();
+}
+
+function startRound() {
+  stopTimer();
+  locked = false; guess = null; result = null;
+  [guessMarker, trueMarker, line].forEach((l) => l && map.removeLayer(l));
+  guessMarker = trueMarker = line = null;
+  $("result").style.display = "none";
+  $("result").classList.remove("corner");
+  $("stage").classList.remove("cover");
+  $("mapwrap").classList.remove("open");
+  $("guess").disabled = true;
+  $("photo").src = order[round].file;
+  map.setView(CENTER, START_ZOOM);
+  renderTexts();
+  resizeMap();
+}
+
+let lockedAt = 0;
+
+function goNext() {
+  if (round === order.length - 1) showEnd();
+  else { round++; startRound(); }
+}
+
+$("guess").addEventListener("click", () => {
+  if (window.MPGame && MPGame.active) return MPGame.onGuessClick();   // partie multijoueur : voir multi.js
+  if (locked) {
+    // petite pause anti double-clic : évite de sauter le résultat sans l'avoir vu
+    if (Date.now() - lockedAt > 700) goNext();
+    return;
+  }
+  if (!guess) return;
+  validate();
+});
+
+// Valide la manche. Sans point placé (temps écoulé en mode compétitif), la manche vaut 0 point.
+function validate() {
+  stopTimer();
+  locked = true; lockedAt = Date.now();
+  const target = order[round];
+  const d = guess ? distance(guess, target) : null;
+  const pts = guess ? Math.round(MAX_POINTS * Math.exp(-d / SCALE_M)) : 0;
+  total += pts;
+  result = { d, pts, last: round === order.length - 1, timeout: !guess };
+
+  trueMarker = L.circleMarker([target.lat, target.lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#2f9e6b", fillOpacity: 1 }).addTo(map);
+  if (guess) line = L.polyline([guess, [target.lat, target.lng]], { color: "#d2493f", weight: 3, dashArray: "6 8" }).addTo(map);
+
+  $("mapwrap").classList.add("open");
+  setTimeout(() => {
+    map.invalidateSize();
+    if (guess) map.fitBounds(L.latLngBounds([guess, [target.lat, target.lng]]), { padding: [50, 50], maxZoom: 19 });
+    else map.setView([target.lat, target.lng], 18);
+  }, 280);
+
+  $("guess").disabled = false;
+  $("result").classList.add("corner");
+  $("result").style.display = "block";
+  renderTexts();
+}
+
+/* ---------- Mode compétitif : 15 secondes par manche ---------- */
+let timerId = null, timerEnd = 0;
+
+function stopTimer() {
+  if (timerId) clearInterval(timerId);
+  timerId = null;
+  $("timerPill").hidden = true;
+}
+
+function startTimer() {
+  if (!COMPETITIVE) return;
+  stopTimer();
+  timerEnd = Date.now() + COMP_SECONDS * 1000;
+  timerId = setInterval(tickTimer, 200);
+  tickTimer();
+}
+
+function tickTimer() {
+  const ms = timerEnd - Date.now(), s = Math.max(0, Math.ceil(ms / 1000)), pill = $("timerPill");
+  pill.hidden = false;
+  pill.textContent = "0:" + String(s).padStart(2, "0");
+  pill.classList.toggle("urgent", s <= 5);
+  if (ms <= 0) { stopTimer(); if (!locked && document.body.classList.contains("playing")) validate(); }   // temps écoulé : on valide
+}
+
+// Écran de départ du mode compétitif : rappel de la remise à zéro du classement
+function renderWeek() {
+  const el = $("startWeek");
+  el.hidden = !COMPETITIVE;
+  if (COMPETITIVE) el.textContent = tr("comp.resetIn", { t: leftText(Weekly.msUntilReset()) });
+}
+
+if (COMPETITIVE) {
+  $("startBadge").hidden = false;
+  [["startTitle", "start.titleComp"], ["endTopTitle", "end.topWeek"]].forEach(([id, key]) => { $(id).setAttribute("data-i18n", key); $(id).textContent = tr(key); });
+  const h = document.querySelector("#board h2"); h.setAttribute("data-i18n", "top3.week"); h.textContent = tr("top3.week");
+  $("boardlink").href = $("endBoardLink").href = "classement.html?board=comp";
+  setInterval(renderWeek, 30000);
+}
+
+/* ============ CLASSEMENT & FIN DE PARTIE ============ */
+
+function renderScores(ol, rows) {
+  ol.textContent = "";
+  if (!rows.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = tr("score.empty"); ol.appendChild(li); return; }
+  rows.forEach((r, i) => {
+    const li = document.createElement("li");
+    const pos = document.createElement("span"); pos.className = "pos"; pos.textContent = i + 1;
+    const who = document.createElement("span"); who.className = "who"; who.textContent = r.pseudo;
+    const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = r.score;
+    li.append(pos, who, pts); ol.appendChild(li);
+  });
+}
+
+async function refreshBoard() {
+  try {
+    const rows = await Board.top(3);
+    renderScores($("boardList"), rows);
+    renderScores($("endTopList"), rows);
+  } catch (err) {
+    console.error(err);
+    $("boardList").innerHTML = "";
+    const li = document.createElement("li"); li.className = "empty"; li.textContent = tr("board.unavailable");
+    $("boardList").appendChild(li);
+  }
+}
+
+function setMode(m) {
+  document.body.classList.remove("intro", "playing");
+  if (m) document.body.classList.add(m);
+  if (m === "intro") $("startBtn").focus();
+}
+$("startBtn").addEventListener("click", () => {
+  setMode("playing");
+  if (COMPETITIVE && $("photo").complete && $("photo").naturalWidth) startTimer();   // sinon, le minuteur part au chargement de la photo
+});
+
+function showEnd() {
+  setMode("");
+  $("result").style.display = "none";
+  endInfo = null;
+  $("endScore").textContent = total;
+  $("endMax").textContent = "/ " + (MAX_POINTS * order.length);
+  $("endResult").hidden = true;
+  $("pseudoForm").hidden = false;
+  $("saveBtn").disabled = false;
+  $("saveBtn").textContent = tr("end.save");
+  try { $("pseudo").value = localStorage.getItem("geoguessr_pseudo") || ""; } catch {}
+  $("end").style.display = "flex";
+  $("pseudo").focus();
+}
+
+$("pseudoForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pseudo = $("pseudo").value.trim();
+  if (!pseudo) return;
+  try { localStorage.setItem("geoguessr_pseudo", pseudo); } catch {}
+  $("saveBtn").disabled = true; $("saveBtn").textContent = tr("end.saving");
+  const ratio = total / (MAX_POINTS * order.length);
+  try {
+    const { rank, total: nb, best } = await Board.submit(pseudo, total);
+    endInfo = { rank, nb, ratio, best, score: total };
+  } catch (err) {
+    console.error(err);
+    endInfo = { err: err.message || String(err), ratio };
+  }
+  renderEnd();
+  await refreshBoard();
+  $("pseudoForm").hidden = true;
+  $("endResult").hidden = false;
+  $("replay").focus();
+});
+
+// Retour au menu : on prépare déjà la prochaine partie, mais le joueur la lance quand il veut (« Commencer la partie »)
+$("replay").addEventListener("click", () => {
+  $("end").style.display = "none";
+  newGame();
+  $("startBtn").disabled = false;
+  setMode("intro");
+});
+
+document.addEventListener("langchange", () => { renderTexts(); refreshBoard(); });
+
+refreshBoard();
+
+// Photos proposées par les élèves et validées (approved = true) dans Supabase
+async function loadRemotePhotos() {
+  if (typeof SUPABASE_URL !== "string" || typeof SUPABASE_KEY !== "string"
+      || SUPABASE_URL.includes("VOTRE-PROJET") || SUPABASE_KEY.includes("VOTRE_CLE")) return;
+  const root = SUPABASE_URL.replace(/\/$/, "");
+  try {
+    const r = await fetch(root + "/rest/v1/photos?select=lat,lng,path&approved=eq.true", {
+      headers: { apikey: SUPABASE_KEY, ...(SUPABASE_KEY.startsWith("eyJ") ? { Authorization: "Bearer " + SUPABASE_KEY } : {}) },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!r.ok) return;
+    (await r.json()).forEach((p) => PHOTOS.push({ file: root + "/storage/v1/object/public/photos/" + p.path, lat: p.lat, lng: p.lng }));
+  } catch {}
+}
+loadRemotePhotos().then(() => {
+  if (PHOTOS.length) { newGame(); $("startBtn").disabled = false; setMode("intro"); }
+  else showEmpty();
+});
+</script>
+<script src="multi-core.js"></script>
+<script src="multi.js"></script>
+</body>
+</html>
