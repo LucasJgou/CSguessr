@@ -144,6 +144,68 @@
   body.playing #board, body.playing #wiki, body.playing #addlink, body.playing #boardlink, body.playing .langsw { display: none; }
 
   @media (prefers-reduced-motion: reduce) { #mapwrap { transition: none; } #photo { transition: none; } }
+
+  /* ---------- Multijoueur ---------- */
+  .startcard .mpbtn { margin-top: .6rem; background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+  .startcard .mpbtn:hover { background: var(--ink); color: var(--paper); }
+  #mp, #mpFinal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 26, 32, .92); overflow-y: auto; }
+  #mp { z-index: 1900; }
+  #mpFinal { z-index: 2000; }
+  #mp[hidden], #mpFinal[hidden], #mp [hidden] { display: none; }
+  .mpcard { text-align: left; }
+  .mpcard .eyebrow, .mpcard h3 { text-align: center; }
+  .mpcard h3 { margin: 1.2rem 0 .4rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #5b6b66; }
+  .mpcard select { width: 100%; padding: .7rem; border: 2px solid var(--line); border-radius: 10px; font: 600 1.05rem var(--font); background: #fff; color: var(--ink); }
+  .mpcard select:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-color: var(--ink); }
+  .endcard button.ghost { background: transparent; border: 2px solid var(--ink); color: var(--ink); }
+  .endcard button.ghost:hover { background: var(--ink); color: var(--paper); }
+  .mpjoin { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-top: .8rem; }
+  .mpjoin input { margin: 0; text-transform: uppercase; letter-spacing: .2em; }
+  .mpjoin button { width: auto; margin: 0; padding: .8rem 1.1rem; }
+  .mperr { min-height: 1.3em; margin: .6rem 0 0; color: var(--bad); font-weight: 600; text-align: center; }
+  .mpnote { margin: .6rem 0 0; font-size: .85rem; color: #5b6b66; text-align: center; }
+  .mpcode { text-align: center; margin-top: .8rem; }
+  .mpcode small { display: block; font-weight: 600; color: #5b6b66; }
+  .mpcode strong { display: block; font-size: clamp(2.2rem, 11vw, 3rem); letter-spacing: .25em; padding-left: .25em; font-weight: 800; line-height: 1.15; }
+  .mpcode button { margin-top: .4rem; padding: .6rem; font-size: .95rem; }
+  .mplist { list-style: none; margin: 0; padding: 0; }
+  .mplist li { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .mplist .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mplist .badge { font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: .1rem .5rem; border-radius: 999px; background: rgba(16, 37, 45, .1); }
+  .mplist .badge.host { background: var(--signal); }
+  .mphist { list-style: none; margin: 0; padding: 0; font-size: .92rem; }
+  .mphist li { display: flex; gap: .6rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+  .mphist .when { color: #5b6b66; white-space: nowrap; }
+  .mphist .who { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mphist .n { color: #5b6b66; white-space: nowrap; }
+  .mphist .empty { color: #5b6b66; justify-content: center; border: 0; }
+  .mpstarting { text-align: center; font-weight: 800; font-size: 1.15rem; margin: 1rem 0 .2rem; }
+  #mpWait { text-align: center; font-weight: 600; margin: 1rem 0 .4rem; }
+
+  #mpboard { display: none; position: fixed; left: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 54px); width: min(250px, 46vw); max-height: 45vh; overflow-y: auto;
+    background: rgba(16, 37, 45, .88); backdrop-filter: blur(6px); border-radius: 14px; padding: .7rem .85rem; z-index: 300; }
+  body.mp #mpboard { display: block; }
+  #mpboard h2 { margin: 0 0 .4rem; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+  #mpboard .scores li { gap: .4rem; }
+  #mpboard .scores li.me .who { color: var(--signal); }
+  .scores li.gone { opacity: .5; }
+  .scores .plus { font-size: .8rem; font-weight: 700; color: #7fd6ab; }
+  #mpTimerPill { font-variant-numeric: tabular-nums; min-width: 4.2ch; text-align: center; }
+  #mpTimerPill.urgent { background: var(--bad); color: #fff; }
+  #mpQuit { pointer-events: auto; border: 0; cursor: pointer; color: var(--paper); font-family: var(--font); }
+  #mpQuit:hover, #mpQuit:focus-visible { background: var(--bad); outline: none; }
+  .mptip { background: rgba(16, 37, 45, .9); border: 0; color: #f5f6f2; font: 700 .75rem var(--font); box-shadow: none; padding: .15rem .45rem; }
+  .mptip::before { display: none; }
+  #mpFinalList { list-style: none; margin: .6rem 0 .2rem; padding: 0; text-align: left; }
+  #mpFinalList li { display: flex; align-items: baseline; gap: .6rem; padding: .5rem .2rem; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
+  #mpFinalList li.me { background: rgba(240, 180, 41, .22); border-radius: 8px; }
+  #mpFinalList li:first-child .pos { font-size: 1.5rem; }
+  #mpFinalList .pos { font-weight: 800; width: 1.8rem; text-align: center; }
+  #mpFinalList .who { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+  #mpFinalList .who small { display: block; font-weight: 600; font-size: .78rem; color: #5b6b66; }
+  #mpFinalList .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+  #mpSaveMsg { text-align: center; font-size: .9rem; color: #5b6b66; margin: .8rem 0 0; }
+  @media (max-width: 640px) { #mpboard { top: calc(max(12px, env(safe-area-inset-top)) + 96px); } }
 </style>
 </head>
 <body class="intro">
@@ -155,10 +217,12 @@
 
 <div id="hud">
   <div class="pill" id="round">Manche 1 / 5</div>
+  <div class="pill" id="mpTimerPill" hidden></div>
   <a class="pill" id="addlink" href="ajouter.html" data-i18n="add">Ajouter une photo</a>
   <div class="hudright">
     <span data-langswitch></span>
     <a class="pill" id="boardlink" href="classement.html" data-i18n="board.link">Classement général</a>
+    <button class="pill" id="mpQuit" type="button" hidden data-i18n="mp.quit">Quitter</button>
     <div class="pill" id="score">0 pts</div>
   </div>
 </div>
@@ -166,6 +230,11 @@
 <aside id="board" data-i18n-aria-label="board.aria">
   <h2 data-i18n="top3">Top 3</h2>
   <ol class="scores" id="boardList"></ol>
+</aside>
+
+<aside id="mpboard" data-i18n-aria-label="mp.live">
+  <h2 data-i18n="mp.live">Scores en direct</h2>
+  <ol class="scores" id="mpBoardList" aria-live="polite"></ol>
 </aside>
 
 <div id="mapwrap">
@@ -179,7 +248,61 @@
     <h1 data-i18n="start.title">CSguessr</h1>
     <p id="startLead"></p>
     <button type="button" id="startBtn" data-i18n="start.btn" disabled>Commencer la partie</button>
+    <button type="button" id="mpBtn" class="mpbtn" data-i18n="mp.btn">Multijoueur</button>
     <p class="creditline" data-credits-line></p>
+  </div>
+</div>
+
+<!-- Multijoueur : menu (créer / rejoindre) et salon d'attente -->
+<div id="mp" role="dialog" aria-modal="true" aria-labelledby="mpTitle" hidden>
+  <div class="endcard mpcard">
+    <p class="eyebrow" id="mpTitle" data-i18n="mp.title">Multijoueur</p>
+
+    <section id="mpMenu">
+      <label for="mpPseudo" data-i18n="mp.pseudo">Ton pseudo</label>
+      <input id="mpPseudo" maxlength="16" autocomplete="nickname" data-i18n-placeholder="end.placeholder" placeholder="Ex : Marie">
+      <button type="button" id="mpCreate" data-i18n="mp.create">Créer un salon</button>
+      <div class="mpjoin">
+        <input id="mpCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-placeholder="mp.codePh" data-i18n-aria-label="mp.codePh" placeholder="CODE">
+        <button type="button" id="mpJoin" data-i18n="mp.join">Rejoindre</button>
+      </div>
+      <p class="mperr" id="mpErr" role="alert"></p>
+      <p class="mpnote" id="mpLocalNote" data-i18n="mp.localNote" hidden>Mode local : seuls les onglets de ce navigateur peuvent jouer ensemble.</p>
+      <h3 data-i18n="mp.history">Dernières parties</h3>
+      <ol class="mphist" id="mpHistory"></ol>
+      <button type="button" id="mpBack" class="ghost" data-i18n="mp.back">Retour</button>
+    </section>
+
+    <section id="mpLobby" hidden>
+      <div class="mpcode" id="mpInvite">
+        <small data-i18n="mp.code">Code du salon</small>
+        <strong id="mpCodeShow"></strong>
+        <button type="button" id="mpCopy" class="ghost" data-i18n="mp.copy">Copier le lien d’invitation</button>
+      </div>
+      <h3 id="mpPlayersTitle"></h3>
+      <ul class="mplist" id="mpPlayers" aria-live="polite"></ul>
+      <div id="mpHostOpts">
+        <label for="mpRounds" data-i18n="mp.rounds">Nombre de manches</label>
+        <select id="mpRounds"></select>
+        <label for="mpTimer" data-i18n="mp.timer">Minuteur par manche</label>
+        <select id="mpTimer"></select>
+        <button type="button" id="mpStart" data-i18n="mp.start">Lancer la partie</button>
+      </div>
+      <p id="mpWait" data-i18n="mp.waitHost">En attente du lancement par l’hôte…</p>
+      <p class="mpstarting" id="mpStarting" data-i18n="mp.starting" hidden>La partie commence…</p>
+      <button type="button" id="mpLeave" class="ghost" data-i18n="mp.leave">Quitter le salon</button>
+    </section>
+  </div>
+</div>
+
+<!-- Multijoueur : classement final -->
+<div id="mpFinal" role="dialog" aria-modal="true" aria-labelledby="mpFinalTitle" hidden>
+  <div class="endcard">
+    <p class="eyebrow" id="mpFinalTitle" data-i18n="mp.final">Classement final</p>
+    <ol id="mpFinalList"></ol>
+    <button type="button" id="mpSave" data-i18n="mp.save">Sauvegarder dans l’historique</button>
+    <button type="button" id="mpMenuBtn" class="ghost" data-i18n="end.menu">Retour au menu</button>
+    <p id="mpSaveMsg" aria-live="polite"></p>
   </div>
 </div>
 
@@ -308,6 +431,7 @@ function renderTexts() {
   renderMissing();
   renderResult();
   renderEnd();
+  if (window.MPGame && MPGame.active) MPGame.renderTexts();   // multijoueur : textes du bouton selon l'état de la manche
 }
 
 /* ---------- Carte ---------- */
@@ -383,6 +507,7 @@ function goNext() {
 }
 
 $("guess").addEventListener("click", () => {
+  if (window.MPGame && MPGame.active) return MPGame.onGuessClick();   // partie multijoueur : voir multi.js
   if (locked) {
     // petite pause anti double-clic : évite de sauter le résultat sans l'avoir vu
     if (Date.now() - lockedAt > 700) goNext();
@@ -509,5 +634,7 @@ loadRemotePhotos().then(() => {
   else showEmpty();
 });
 </script>
+<script src="multi-core.js"></script>
+<script src="multi.js"></script>
 </body>
 </html>
