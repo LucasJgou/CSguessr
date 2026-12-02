@@ -49,6 +49,8 @@
   .reset { margin: 0 0 1rem; font-weight: 700; color: var(--signal); }
   #prev { margin-top: 2rem; }
   #prev h2 { font-size: 1.05rem; margin: 0 0 .6rem; color: #c3cec9; font-weight: 700; }
+  #prizeNote { margin: .7rem 0 0; color: #c3cec9; font-size: .92rem; }
+  #prizeNote.won { color: #f0b429; font-weight: 700; }
   #prevEmpty { color: #9fb0aa; margin: 0; }
   .play { display: inline-block; margin-top: 1rem; padding: .8rem 1.2rem; border-radius: 12px; background: var(--paper); color: var(--ink); font-weight: 800; text-decoration: none; }
 </style>
@@ -70,6 +72,7 @@
   <section id="prev" hidden>
     <h2 data-i18n="cl.prevTitle">Podium de la semaine dernière</h2>
     <ol id="prevList"></ol>
+    <p id="prizeNote" hidden></p>
     <p id="prevEmpty" data-i18n="cl.prevEmpty" hidden>Aucun score la semaine dernière.</p>
   </section>
   <a class="play" id="play" href="jeu.html?mode=solo" data-i18n="cl.play">Jouer</a>
@@ -78,6 +81,7 @@
 <script src="config.js"></script>
 <script src="weekly.js"></script>
 <script src="scoreboard.js"></script>
+<script src="claim.js"></script>
 <script src="i18n.js"></script>
 <script src="credits.js"></script>
 <script>
@@ -140,6 +144,21 @@ async function loadPrev() {
   $("prev").hidden = false;
   list.forEach((r, i) => ol.appendChild(row(r, i)));
   $("prevEmpty").hidden = list.length > 0;
+  showPrize(list.length > 0);
+}
+
+// Jetons du podium : montants affichés, et récompense versée si le joueur connecté était dans le top 3
+async function showPrize(any) {
+  const note = $("prizeNote"), asked = comp;
+  note.hidden = true; note.className = "";
+  if (!any) return;
+  const [a, b, c] = Weekly.REWARDS;
+  note.textContent = tr("cl.prizes", { a, b, c }); note.hidden = false;
+  if (typeof window.claimWeeklyReward !== "function") return;
+  const res = await window.claimWeeklyReward();
+  if (asked !== comp || !res) return;
+  if (res.status === "ok") { note.textContent = tr("cl.prizeOk", { rank: ordinal(res.rank), n: res.tokens }); note.className = "won"; }
+  else if (res.status === "already") { note.textContent = tr("cl.prizeAlready", { n: res.tokens }); note.className = "won"; }
 }
 
 // Textes qui changent selon l'onglet

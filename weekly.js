@@ -48,7 +48,8 @@
     return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
   }
 
-  const api = { weekStart, prevWeekStart, nextReset, msUntilReset, split };
+  const REWARDS = [10, 6, 3];   // jetons du 1er, 2e, 3e : à garder identiques à weekly_rewards.sql
+  const api = { REWARDS, weekStart, prevWeekStart, nextReset, msUntilReset, split };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Weekly = api;
 })(typeof window !== "undefined" ? window : globalThis);

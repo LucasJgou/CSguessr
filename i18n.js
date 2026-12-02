@@ -185,6 +185,9 @@
       "cl.resetIn": "Remise à zéro dans {t}",
       "cl.prevTitle": "Podium de la semaine dernière",
       "cl.prevEmpty": "Aucun score la semaine dernière.",
+      "cl.prizes": "Récompenses du podium : 1er {a} jetons, 2e {b}, 3e {c}. Connecte-toi avec ton compte Wikimaster pour les recevoir.",
+      "cl.prizeOk": "Bravo ! Tu as terminé {rank} la semaine dernière : +{n} jetons Wikimaster.",
+      "cl.prizeAlready": "Tu as déjà reçu tes {n} jetons pour la semaine dernière.",
       "cl.emptyComp": "Aucun score cette semaine. Sois le premier à jouer !",
 
       // Page d'accueil
@@ -390,6 +393,9 @@
       "cl.resetIn": "Resets in {t}",
       "cl.prevTitle": "Last week’s podium",
       "cl.prevEmpty": "No scores last week.",
+      "cl.prizes": "Podium prizes: 1st {a} tokens, 2nd {b}, 3rd {c}. Log in with your Wikimaster account to receive them.",
+      "cl.prizeOk": "Congrats! You finished {rank} last week: +{n} Wikimaster tokens.",
+      "cl.prizeAlready": "You already received your {n} tokens for last week.",
       "cl.emptyComp": "No scores this week yet. Be the first to play!",
 
       // Home page

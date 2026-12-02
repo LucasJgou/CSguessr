@@ -48,3 +48,7 @@ Les anciens liens `index.html?salon=CODE` redirigent automatiquement vers `jeu.h
 ## Choix des photos
 
 `picker.js` choisit les photos d'une partie : chaque photo est montrée une fois avant qu'aucune ne revienne (mémoire dans le navigateur), les photos ajoutées sont tirées en priorité, une photo qui ne charge pas est remplacée automatiquement (hors multijoueur). Tests : `node tests/picker.test.js`.
+
+## Jetons du podium hebdomadaire
+
+Le top 3 du classement compétitif de la semaine passée reçoit des jetons Wikimaster : 1er 10, 2e 6, 3e 3 (montants dans `weekly_rewards.sql` et `Weekly.REWARDS`). Le joueur connecté les reçoit en ouvrant le classement compétitif ; une seule fois par semaine. Nécessite `scores_competitive.sql` puis `weekly_rewards.sql` sur Supabase.
