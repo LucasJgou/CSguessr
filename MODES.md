@@ -43,3 +43,8 @@ Les anciens liens `index.html?salon=CODE` redirigent automatiquement vers `jeu.h
 
 - Comme le classement classique, le score est envoyé par le navigateur : un joueur technique pourrait en envoyer un faux.
 - Les photos du mode compétitif sont tirées au hasard à chaque partie (pas de série commune pour toute la semaine).
+
+
+## Choix des photos
+
+`picker.js` choisit les photos d'une partie : chaque photo est montrée une fois avant qu'aucune ne revienne (mémoire dans le navigateur), les photos ajoutées sont tirées en priorité, une photo qui ne charge pas est remplacée automatiquement (hors multijoueur). Tests : `node tests/picker.test.js`.

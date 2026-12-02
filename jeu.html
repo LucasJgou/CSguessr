@@ -344,6 +344,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
+<script src="picker.js"></script>
 <script src="weekly.js"></script>
 <script src="scoreboard.js"></script>
 <script src="i18n.js"></script>
@@ -478,18 +479,25 @@ $("toggle").addEventListener("click", () => {
 
 // Photo
 $("stage").addEventListener("click", (e) => { if (e.target.id === "photo") $("stage").classList.toggle("cover"); });
-$("photo").addEventListener("error", () => { missing = { kind: "photo", file: order[round].file }; renderMissing(); });
+// Photo qui ne charge pas : on la remplace par une autre pour ne pas bloquer la partie (surtout en mode chronométré).
+// Pas en multijoueur : les photos ont été choisies par l'hôte et tout le monde doit voir la même.
+const brokenPhotos = new Set();
+$("photo").addEventListener("error", () => {
+  const bad = order[round];
+  brokenPhotos.add(bad.file);
+  if (MODE !== "multi") {
+    const alt = Picker.spare(PHOTOS, order.map((p) => p.file).concat([...brokenPhotos]));
+    if (alt) { order[round] = alt; $("photo").src = alt.file; return; }
+  }
+  missing = { kind: "photo", file: bad.file }; renderMissing();
+});
 $("photo").addEventListener("load", () => {
   missing = null; renderMissing();
   // mode compétitif : le temps ne court qu'à partir du moment où la photo est visible
   if (COMPETITIVE && document.body.classList.contains("playing") && !locked && !timerId) startTimer();
 });
 
-function shuffle(a) {
-  a = a.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
+const shuffle = (a) => Picker.shuffle(a);   // voir picker.js : tirage sans biais
 
 function distance(a, b) { // haversine, en mètres
   const R = 6371000, r = Math.PI / 180;
@@ -506,7 +514,7 @@ function showEmpty() {
 }
 
 function newGame() {
-  order = shuffle(PHOTOS).slice(0, Math.min(ROUNDS, PHOTOS.length));
+  order = Picker.pick(PHOTOS, Math.min(ROUNDS, PHOTOS.length));   // chaque photo est montrée une fois avant que l'une revienne (picker.js)
   round = 0; total = 0;
   startRound();
 }

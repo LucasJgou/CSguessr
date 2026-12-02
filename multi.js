@@ -206,7 +206,7 @@
   $("mpStart").addEventListener("click", () => {
     if (!sess || !sess.isHost()) return;
     const rounds = +$("mpRounds").value || 5, timer = +$("mpTimer").value || 0;
-    const photos = shuffle(PHOTOS).slice(0, Math.min(rounds, PHOTOS.length)).filter(validPhoto);
+    const photos = Picker.pick(PHOTOS, Math.min(rounds, PHOTOS.length)).filter(validPhoto);
     if (!photos.length) { setErr(T("mp.err.invalid")); return; }
     sess.start({ photos, rounds: photos.length, timer });
   });
