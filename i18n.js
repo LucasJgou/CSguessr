@@ -211,6 +211,7 @@
       "home.create": "Créer un salon",
       "home.codeError": "Entre un code de 4 à 6 caractères.",
       "home.board": "Classement général",
+      "home.progress": "Ma progression",
       "home.add": "Ajouter une photo",
       "home.heroCta": "Commencer une partie",
       "home.resetIn": "Remise à zéro dans {t}"
@@ -419,6 +420,7 @@
       "home.create": "Create a room",
       "home.codeError": "Enter a code of 4 to 6 characters.",
       "home.board": "Leaderboard",
+      "home.progress": "My progress",
       "home.add": "Add a photo",
       "home.heroCta": "Start a game",
       "home.resetIn": "Resets in {t}"

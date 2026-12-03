@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Ma progression – GeoGuessr CentraleSupélec</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#10252d; --paper:#f5f6f2; --line:#c9d0cb; --signal:#f0b429; --good:#2f9e6b; --mid:#e0a526; --bad:#d2493f;
+          --font:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); line-height: 1.45; background: var(--ink); color: var(--paper); min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 900px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+  h1 { font-size: 1.8rem; font-weight: 800; margin: .6rem 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
+  p.lead { margin: 0 0 1.25rem; color: #c3cec9; max-width: 60ch; }
+  a { color: var(--signal); }
+  .back { display: inline-flex; align-items: center; min-height: 44px; }
+  .box { background: rgba(255,255,255,.06); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
+  label { display: block; font-weight: 600; margin: .8rem 0 .3rem; }
+  input { width: 100%; max-width: 380px; min-height: 48px; padding: .75rem; border-radius: 12px; border: 2px solid var(--line); font: 600 1rem var(--font); background: #fff; color: var(--ink); }
+  button { min-height: 48px; font: 800 1rem var(--font); border: 0; border-radius: 12px; padding: .7rem 1.2rem; cursor: pointer; background: var(--signal); color: var(--ink); touch-action: manipulation; }
+  button.ghost { background: rgba(255,255,255,.12); color: var(--paper); box-shadow: inset 0 0 0 1px rgba(245,246,242,.35); }
+  button.bad { background: #b3352c; color: #fff; }
+  button:disabled { opacity: .55; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+  #msg { min-height: 1.4em; font-weight: 600; margin: .5rem 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin-bottom: 1rem; }
+  .stat { background: rgba(255,255,255,.06); border-radius: 14px; padding: .8rem 1rem; }
+  .stat b { display: block; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat span { color: #c3cec9; font-size: .9rem; }
+  .up { color: #7fe0ae; } .down { color: #ff8f86; }
+  #chart { width: 100%; height: auto; display: block; }
+  #chart text { fill: #c3cec9; font: 600 11px var(--font); }
+  #map { height: min(62vh, 520px); min-height: 320px; border-radius: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .7rem 0 0; padding: 0; list-style: none; font-size: .9rem; color: #c3cec9; }
+  .legend li::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: .45rem; vertical-align: -2px; background: var(--c); }
+  .zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .zones ol { margin: 0; padding-left: 1.3rem; }
+  .zones li { margin: .3rem 0; }
+  .zones small { color: #c3cec9; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 560px) { h1 { font-size: 1.5rem; } .stat b { font-size: 1.35rem; } input { max-width: none; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">Retour à l’accueil</a>
+  <h1>Ma progression</h1>
+  <p class="lead">Tes manches solo et compétitives sont enregistrées quand tu es connecté. Voici comment tu progresses et quelles zones du campus tu connais le mieux.</p>
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <section id="login" class="box" hidden>
+    <h2>Connecte-toi</h2>
+    <p class="lead" style="margin:0">Utilise le compte que tu as sur WikiCS (le même pseudo et le même mot de passe).</p>
+    <form id="loginForm">
+      <label for="pseudo">Pseudo</label>
+      <input id="pseudo" autocomplete="username" required>
+      <label for="pass">Mot de passe</label>
+      <input id="pass" type="password" autocomplete="current-password" minlength="6" required>
+      <p><button type="submit" id="loginBtn">Se connecter</button></p>
+    </form>
+  </section>
+
+  <div id="content" hidden>
+    <div class="stats" id="stats"></div>
+
+    <section class="box">
+      <h2>Ton score moyen par partie</h2>
+      <svg id="chart" viewBox="0 0 640 220" role="img" aria-labelledby="chartDesc"></svg>
+      <p class="sr" id="chartDesc"></p>
+    </section>
+
+    <section class="box">
+      <h2>Ta connaissance du campus</h2>
+      <p class="lead" style="margin-bottom:.7rem">Chaque carré regroupe les photos prises à cet endroit (environ 80 m de côté). Plus il est foncé, plus tu as joué dessus.</p>
+      <div id="map" role="application" aria-label="Carte de tes résultats par zone du campus"></div>
+      <ul class="legend" aria-hidden="true">
+        <li style="--c:#2f9e6b">Zone maîtrisée (3 500 pts et plus en moyenne)</li>
+        <li style="--c:#e0a526">En progrès</li>
+        <li style="--c:#d2493f">À travailler (moins de 1 800 pts)</li>
+      </ul>
+    </section>
+
+    <section class="zones">
+      <div class="box"><h2>Tes zones fortes</h2><ol id="best"></ol></div>
+      <div class="box"><h2>Zones à travailler</h2><ol id="worst"></ol></div>
+    </section>
+
+    <p style="display:flex;flex-wrap:wrap;gap:.6rem">
+      <button class="ghost" id="logout" type="button">Se déconnecter</button>
+      <button class="bad" id="wipe" type="button">Effacer mon historique</button>
+    </p>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="history.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const say = (t, ok) => { $("msg").style.color = ok === true ? "#7fe0ae" : ok === false ? "#ff8f86" : ""; $("msg").textContent = t || ""; };
+const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
+const avg = (a) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
+
+const GAME = 5;              // manches par partie (ROUNDS de jeu.html)
+const DLAT = 0.0007, DLNG = 0.0011;   // taille d'une zone : ~78 m × ~80 m
+const STRONG = 3500, WEAK = 1800;     // moyennes de points qui séparent « maîtrisée » / « en progrès » / « à travailler »
+let map = null, layer = null;
+
+function show(logged) { $("login").hidden = logged; $("content").hidden = !logged; }
+
+function renderStats(rows) {
+  const box = $("stats"); box.textContent = "";
+  const add = (value, label, extra) => {
+    const d = el("div", "stat"); d.append(el("b", "", value), el("span", "", label));
+    if (extra) d.append(el("br"), extra); box.append(d);
+  };
+  const pts = rows.map((r) => r.points), dist = rows.filter((r) => r.distance_m !== null).map((r) => r.distance_m);
+  add(fmt(rows.length), "manches jouées");
+  add(fmt(avg(pts)), "points en moyenne par manche");
+  add(dist.length ? fmt(median(dist)) + " m" : "–", "écart médian");
+  add(fmt(Math.max(...pts)), "meilleure manche");
+  if (rows.length >= 2 * GAME * 2) {   // tendance : 20 dernières manches contre les 20 précédentes
+    const n = 20, last = avg(pts.slice(-n)), prev = avg(pts.slice(-2 * n, -n)), diff = last - prev;
+    const t = el("span", diff >= 0 ? "up" : "down", (diff >= 0 ? "▲ +" : "▼ ") + fmt(diff) + " pts");
+    add(fmt(last), "moyenne des 20 dernières manches", t);
+  }
+}
+
+// Courbe : score moyen par groupe de 5 manches (≈ une partie), du plus ancien au plus récent, 30 derniers groupes
+function renderChart(rows) {
+  const svg = $("chart"); svg.textContent = "";
+  const ns = "http://www.w3.org/2000/svg", mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const games = [];
+  for (let i = 0; i + GAME <= rows.length; i += GAME) games.push(avg(rows.slice(i, i + GAME).map((r) => r.points)));
+  const data = games.slice(-30);
+  $("chartDesc").textContent = data.length ? "Score moyen de tes " + data.length + " dernières parties, de " + fmt(data[0]) + " à " + fmt(data[data.length - 1]) + " points par manche." : "";
+  if (data.length < 2) { const t = mk("text", { x: 320, y: 110, "text-anchor": "middle" }); t.textContent = "Joue au moins deux parties complètes pour voir ta courbe."; svg.append(t); return; }
+  const L = 46, R = 14, T = 12, B = 26, W = 640 - L - R, H = 220 - T - B, top = 5000;
+  [0, 2500, 5000].forEach((v) => {
+    const y = T + H - (v / top) * H;
+    svg.append(mk("line", { x1: L, x2: 640 - R, y1: y, y2: y, stroke: "rgba(245,246,242,.18)" }));
+    const t = mk("text", { x: L - 6, y: y + 4, "text-anchor": "end" }); t.textContent = fmt(v); svg.append(t);
+  });
+  const px = (i) => L + (i / (data.length - 1)) * W, py = (v) => T + H - (v / top) * H;
+  svg.append(mk("polyline", { points: data.map((v, i) => px(i).toFixed(1) + "," + py(v).toFixed(1)).join(" "), fill: "none", stroke: "#f0b429", "stroke-width": 3, "stroke-linejoin": "round" }));
+  data.forEach((v, i) => svg.append(mk("circle", { cx: px(i), cy: py(v), r: 4, fill: "#f0b429" })));
+  const a = mk("text", { x: L, y: 216 }); a.textContent = "plus ancien"; svg.append(a);
+  const b = mk("text", { x: 640 - R, y: 216, "text-anchor": "end" }); b.textContent = "plus récent"; svg.append(b);
+}
+
+// Zones : on regroupe les manches par carré du campus d'après l'emplacement de la photo
+function zones(rows) {
+  const m = new Map();
+  rows.forEach((r) => {
+    const i = Math.floor(r.target_lat / DLAT), j = Math.floor(r.target_lng / DLNG), k = i + "," + j;
+    const z = m.get(k) || { i, j, n: 0, sum: 0 }; z.n++; z.sum += r.points; m.set(k, z);
+  });
+  return [...m.values()].map((z) => ({ ...z, avg: z.sum / z.n }));
+}
+const colorOf = (a) => (a >= STRONG ? "#2f9e6b" : a >= WEAK ? "#e0a526" : "#d2493f");
+const where = (z) => "près de " + ((z.i + .5) * DLAT).toFixed(4) + ", " + ((z.j + .5) * DLNG).toFixed(4);
+
+function renderMap(rows) {
+  const zs = zones(rows);
+  if (!map) {
+    const ign = L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}", { maxNativeZoom: 19, maxZoom: 20, attribution: "© IGN / Géoplateforme" });
+    const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+    map = L.map("map", { center: [48.7099, 2.1693], zoom: 16, layers: [ign], tap: true });
+    L.control.layers({ "Satellite IGN": ign, "Plan": osm }).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+  layer.clearLayers();
+  zs.forEach((z) => {
+    const c = colorOf(z.avg), op = 0.25 + 0.5 * Math.min(1, z.n / 6);
+    L.rectangle([[z.i * DLAT, z.j * DLNG], [(z.i + 1) * DLAT, (z.j + 1) * DLNG]], { color: c, weight: 1, fillColor: c, fillOpacity: op })
+      .bindTooltip(z.n + " manche" + (z.n > 1 ? "s" : "") + " · " + fmt(z.avg) + " pts en moyenne").addTo(layer);
+  });
+  setTimeout(() => map.invalidateSize(), 50);
+
+  // Listes : une zone n'est jugée qu'à partir de 2 manches, pour ne pas se fier à un coup de chance
+  const known = zs.filter((z) => z.n >= 2);
+  const fill = (ol, list, empty) => {
+    ol.textContent = "";
+    if (!list.length) { ol.append(el("li", "", empty)); ol.style.listStyle = "none"; ol.style.paddingLeft = "0"; return; }
+    ol.style.listStyle = ""; ol.style.paddingLeft = "";
+    list.forEach((z) => { const li = el("li", "", fmt(z.avg) + " pts · "); li.append(el("small", "", z.n + " manches, " + where(z))); ol.append(li); });
+  };
+  fill($("best"), [...known].filter((z) => z.avg >= STRONG).sort((a, b) => b.avg - a.avg).slice(0, 5), "Pas encore de zone maîtrisée : continue à jouer !");
+  fill($("worst"), [...known].filter((z) => z.avg < WEAK).sort((a, b) => a.avg - b.avg).slice(0, 5), known.length ? "Aucune zone en difficulté, bravo." : "Rejoue les mêmes zones pour qu’on puisse t’en dire plus.");
+}
+
+async function load() {
+  say("Chargement…");
+  try {
+    const rows = await History.mine();
+    say("");
+    if (!rows.length) { show(true); $("stats").textContent = ""; $("stats").append(el("p", "lead", "Aucune manche enregistrée pour l’instant : joue une partie connecté, elle apparaîtra ici.")); return; }
+    show(true); renderStats(rows); renderChart(rows); renderMap(rows);
+  } catch (err) {
+    if (err.message === "login") { show(false); say(""); return; }
+    show(true); say("Chargement impossible (" + err.message + "). Le script history.sql a-t-il été exécuté dans Supabase ?", false);
+  }
+}
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("loginBtn").disabled = true; say("Connexion…");
+  try { await History.login($("pseudo").value, $("pass").value); $("pass").value = ""; await load(); }
+  catch (err) { say("Connexion impossible : " + err.message, false); }
+  $("loginBtn").disabled = false;
+});
+$("logout").addEventListener("click", () => { History.logout(); show(false); say("Déconnecté.", true); });
+$("wipe").addEventListener("click", async () => {
+  if (!confirm("Effacer définitivement tout ton historique de manches ?")) return;
+  try {
+    await History.wipe();
+    say("Historique effacé.", true); load();
+  } catch (err) { say("Échec : " + err.message, false); }
+});
+
+if (!History.ok) say("Supabase n’est pas configuré : remplis config.js.", false);
+else if (History.loggedIn()) load(); else show(false);
+</script>
+</body>
+</html>

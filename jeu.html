@@ -350,6 +350,7 @@
 <script src="i18n.js"></script>
 <script src="credits.js"></script>
 <script src="claim.js"></script>
+<script src="history.js"></script>
 <script src="photos.js"></script>
 <script>
 /* ============ À MODIFIER ============ */
@@ -561,6 +562,8 @@ function validate() {
   const d = guess ? distance(guess, target) : null;
   const pts = guess ? Math.round(MAX_POINTS * Math.exp(-d / SCALE_M)) : 0;
   total += pts;
+  // Historique du joueur connecté (progression.html) : sans effet s'il n'est pas connecté
+  if (MODE !== "multi" && typeof History !== "undefined") History.record({ mode: MODE, file: target.file, target, guess, distance: d, points: pts });
   result = { d, pts, last: round === order.length - 1, timeout: !guess };
 
   trueMarker = L.circleMarker([target.lat, target.lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#2f9e6b", fillOpacity: 1 }).addTo(map);
