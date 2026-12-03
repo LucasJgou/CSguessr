@@ -49,11 +49,16 @@
   .moved { color: #a05a00; font-weight: 700; }
   #msg { margin: .5rem 0 1rem; font-weight: 600; min-height: 1.4em; }
   .empty { color: #c3cec9; padding: 1rem 0; }
+  select { min-height: 48px; padding: .6rem; border-radius: 10px; border: 2px solid var(--line); font: 600 1rem var(--font); background: #fff; color: var(--ink); }
+  .card.stat img { height: 180px; }
+  .card.stat dl { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; margin: 0; padding: .75rem 1rem 1rem; }
+  .card.stat dt { color: #3b4c47; } .card.stat dd { margin: 0; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+  button, select { min-height: 44px; }
 </style>
 </head>
 <body>
 <main>
-  <a href="index.html">Retour au jeu</a>
+  <a href="index.html">Retour à l’accueil</a>
   <h1>Modération des photos</h1>
   <div id="msg" role="status" aria-live="polite"></div>
 
@@ -71,12 +76,19 @@
     <div class="bar">
       <button class="tab" id="tabPending" type="button" aria-pressed="true">En attente</button>
       <button class="tab ghost" id="tabApproved" type="button" aria-pressed="false">Validées</button>
+      <button class="tab ghost" id="tabStats" type="button" aria-pressed="false">Statistiques</button>
       <span class="sp" id="count"></span>
       <button class="ghost" id="reload" type="button">Actualiser</button>
       <button class="ghost" id="logout" type="button">Se déconnecter</button>
     </div>
     <div class="grid" id="list"></div>
     <p style="text-align:center"><button class="ghost" id="moreBtn" type="button" hidden>Charger plus de photos</button></p>
+    <section id="stats" hidden>
+      <p class="empty" id="statsNote"></p>
+      <div class="bar"><label for="sort" style="margin:0">Trier par</label>
+        <select id="sort"><option value="hard">Les plus difficiles (écart moyen)</option><option value="easy">Les plus faciles</option><option value="plays">Les plus jouées</option><option value="few">Les moins jouées</option><option value="timeouts">Temps écoulés</option></select></div>
+      <div class="grid" id="statsList"></div>
+    </section>
   </section>
 </main>
 
@@ -126,20 +138,62 @@ $("loginForm").addEventListener("submit", async (e) => {
 });
 
 $("logout").addEventListener("click", () => showLogin("Déconnecté."));
-$("reload").addEventListener("click", () => load());
+$("reload").addEventListener("click", () => (view === "stats" ? loadStats() : load()));
 $("tabPending").addEventListener("click", () => setView("pending"));
 $("tabApproved").addEventListener("click", () => setView("approved"));
+$("tabStats").addEventListener("click", () => setView("stats"));
 
 function setView(v) {
   view = v;
-  $("tabPending").setAttribute("aria-pressed", v === "pending");
-  $("tabApproved").setAttribute("aria-pressed", v === "approved");
-  $("tabPending").classList.toggle("ghost", v !== "pending");
-  $("tabApproved").classList.toggle("ghost", v !== "approved");
-  load();
+  [["Pending", "pending"], ["Approved", "approved"], ["Stats", "stats"]].forEach(([n, k]) => {
+    $("tab" + n).setAttribute("aria-pressed", v === k);
+    $("tab" + n).classList.toggle("ghost", v !== k);
+  });
+  const stats = v === "stats";
+  $("stats").hidden = !stats; $("list").hidden = stats;
+  if (stats) { $("moreBtn").hidden = true; $("count").textContent = ""; loadStats(); } else load();
 }
 
-function enter() { $("login").style.display = "none"; $("panel").style.display = ""; load(); }
+// ---------- Statistiques par photo (fonction SQL photo_stats, réservée au compte admin) ----------
+let statRows = [];
+const SORTS = {
+  hard: (a, b) => b.avg_distance_m - a.avg_distance_m, easy: (a, b) => a.avg_distance_m - b.avg_distance_m,
+  plays: (a, b) => b.plays - a.plays, few: (a, b) => a.plays - b.plays, timeouts: (a, b) => b.timeouts - a.timeouts
+};
+const photoUrl = (key) => (key.startsWith("r:") ? root + "/storage/v1/object/public/photos/" + key.slice(2) : key);
+
+async function loadStats() {
+  say("Chargement des statistiques…");
+  $("statsList").textContent = ""; $("statsNote").textContent = "";
+  try {
+    const r = await api("/rest/v1/rpc/photo_stats", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (r.status === 401) return showLogin("Session expirée, reconnecte-toi.");
+    if (!r.ok) throw new Error("HTTP " + r.status + (r.status === 404 ? " : history.sql n’a pas été exécuté dans Supabase" : r.status === 403 || r.status === 400 ? " : ce compte n’est pas l’admin" : ""));
+    statRows = (await r.json()).map((s) => ({ ...s, plays: +s.plays, players: +s.players, timeouts: +s.timeouts, avg_points: +s.avg_points, avg_distance_m: +s.avg_distance_m || 0, median_distance_m: s.median_distance_m }));
+    say("");
+    $("statsNote").textContent = statRows.length ? statRows.length + " photo(s) jouée(s). L’écart est la distance entre le point placé et le vrai point : plus il est grand, plus la photo est difficile." : "Aucune manche enregistrée pour l’instant.";
+    drawStats();
+  } catch (err) { say("Statistiques indisponibles : " + err.message, false); }
+}
+
+function drawStats() {
+  const list = $("statsList"); list.textContent = "";
+  statRows.slice().sort(SORTS[$("sort").value]).forEach((s) => {
+    const card = document.createElement("article"); card.className = "card stat";
+    const img = document.createElement("img"); img.src = photoUrl(s.photo_key); img.loading = "lazy"; img.alt = "Photo " + s.photo_key;
+    const dl = document.createElement("dl");
+    const row = (t, v) => { const a = document.createElement("dt"); a.textContent = t; const b = document.createElement("dd"); b.textContent = v; dl.append(a, b); };
+    const f = (n) => Math.round(n).toLocaleString("fr-FR");
+    row("Manches jouées", f(s.plays)); row("Joueurs différents", f(s.players));
+    row("Points moyens", f(s.avg_points)); row("Écart moyen", f(s.avg_distance_m) + " m");
+    row("Écart médian", s.median_distance_m === null ? "–" : f(s.median_distance_m) + " m");
+    row("Temps écoulés", f(s.timeouts));
+    card.append(img, dl); list.append(card);
+  });
+}
+$("sort").addEventListener("change", drawStats);
+
+function enter() { $("login").style.display = "none"; $("panel").style.display = ""; setView(view); }
 
 function tiles() {
   const ign = L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",

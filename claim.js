@@ -71,6 +71,17 @@
     claimRes = { gameId, promise: p };
     return p;
   }
+  // Récompense du top 3 compétitif de la semaine dernière (la base décide : rang, montant, une seule fois par semaine)
+  window.claimWeeklyReward = async () => {
+    if (!ok || !getS()) return { status: "login" };
+    try {
+      const r = await rest("/rest/v1/rpc/claim_weekly_podium", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (!r.ok) return null;
+      const j = await r.json();
+      if (j && j.status === "ok") fetchProfile().then(renderPanel);
+      return j;
+    } catch { return null; }
+  };
   window.claimTokens = claim;   // compatibilité avec l'ancienne version de ce fichier
 
   /* ---------- Styles ---------- */
