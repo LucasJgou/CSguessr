@@ -93,6 +93,30 @@
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
+  /* ---------- Boosters et fidélité ---------- */
+  .loot { padding-bottom: 3rem; }
+  .loot .box { display: grid; gap: 1.4rem; padding: 1.6rem; border: 2px solid var(--signal); border-radius: 26px; background: linear-gradient(135deg, rgba(240, 180, 41, .16), var(--ink-2) 60%); }
+  .loot h2 { margin: 0 0 .4rem; font-size: 1.9rem; line-height: 1.1; letter-spacing: -.02em; }
+  .loot p { margin: 0 0 1rem; color: #d3dcd8; max-width: 36rem; }
+  .loot #daily { min-width: 0; border-top: 1px solid var(--line); padding-top: 1.4rem; }
+  .loot h3 { margin: 0 0 .3rem; font-size: 1.3rem; }
+  .loot #balance { font-weight: 800; color: var(--signal); margin: 0; }
+  .days { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
+  .days li { position: relative; display: flex; flex-direction: column; align-items: center; padding: .55rem .2rem; border: 2px solid var(--line); border-radius: 12px; }
+  .days span { font-size: .8rem; color: var(--mute); font-weight: 600; }
+  .days b { font-size: 1.25rem; }
+  .days .done { background: var(--signal); border-color: var(--signal); color: var(--ink); }
+  .days .done span { color: var(--ink); }
+  .days .today { box-shadow: 0 0 22px var(--signal); }
+  .days i { position: absolute; top: -9px; right: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--good); color: #fff; font: 800 .75rem/20px var(--font); text-align: center; }
+  @media (prefers-reduced-motion: no-preference) { .days .today { animation: pop .6s both cubic-bezier(.2, 1.5, .4, 1); } }
+  #dailyLogin { display: flex; flex-wrap: wrap; gap: .6rem; }
+  #dailyLogin input { flex: 1 1 150px; min-width: 0; min-height: 48px; padding: .6rem .8rem; border: 2px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .06); color: var(--paper); font: 600 1rem var(--font); }
+  #dailyErr { flex-basis: 100%; margin: 0; color: #ff8d80; }
+  .linkish { background: none; border: 0; padding: .6rem 0; color: var(--mute); font: 600 .95rem var(--font); text-decoration: underline; cursor: pointer; }
+  .loot [hidden] { display: none !important; }
+  @media (min-width: 880px) { .loot .box.with-daily { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } .loot #daily { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 1.6rem; } }
+
   /* ---------- Modes ---------- */
   .modes { padding-bottom: 4rem; }
   .modes > h2 { margin: 0 0 1rem; font-size: 1.1rem; font-weight: 600; color: var(--mute); }
@@ -223,6 +247,29 @@
     </figure>
   </section>
 
+  <section class="loot wrap" id="boosters" aria-labelledby="lootTitle">
+    <div class="box">
+      <div>
+        <h2 id="lootTitle" data-i18n="loot.title">Boosters WikiCS</h2>
+        <p data-i18n="loot.text">Dépense tes jetons pour ouvrir des boosters et collectionner les cartes du campus.</p>
+        <a class="btn" href="https://lucasjgou.github.io/WikiCS/" data-i18n="loot.open">Ouvrir un booster</a>
+      </div>
+      <div id="daily" hidden>
+        <h3 id="dailyTitle"></h3>
+        <p id="dailyText" aria-live="polite"></p>
+        <ol class="days" id="days"></ol>
+        <p id="balance"></p>
+        <form id="dailyLogin" hidden>
+          <input id="dPseudo" autocomplete="username" required data-i18n-placeholder="wiki.pseudo" data-i18n-aria-label="wiki.pseudo">
+          <input id="dPass" type="password" autocomplete="current-password" minlength="6" required data-i18n-placeholder="wiki.password" data-i18n-aria-label="wiki.password">
+          <button class="btn" type="submit" data-i18n="wiki.login">Se connecter</button>
+          <p id="dailyErr" role="alert"></p>
+        </form>
+        <button class="linkish" type="button" id="dailyOut" data-i18n="wiki.logout" hidden>Quitter</button>
+      </div>
+    </div>
+  </section>
+
   <section class="modes wrap" aria-labelledby="pick">
     <h2 id="pick" data-i18n="home.pick">Choisis ton mode</h2>
     <div class="grid">
@@ -277,6 +324,8 @@
 <script src="scoreboard.js"></script>
 <script src="i18n.js"></script>
 <script src="credits.js"></script>
+<script src="history.js"></script>
+<script src="daily.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
