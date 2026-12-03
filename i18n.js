@@ -72,6 +72,7 @@
       // Page d'ajout
       "add.title": "Proposer une photo",
       "add.lead": "Dépose ta photo, place le point exact où elle a été prise, puis envoie. Ta proposition sera vérifiée avant d’apparaître dans le jeu.",
+      "add.safety": "⚠️ Ta sécurité d’abord : ne te mets jamais en danger pour prendre une photo. Pas de toit, de rebord, de chantier ni de zone interdite, pas de photo au milieu de la route ou en roulant. Aucune photo ne vaut un risque.",
       "add.step1": "1. Choisis ta photo",
       "add.preview": "Aperçu de la photo choisie",
       "add.step2": "2. Place le point exact",
@@ -289,6 +290,7 @@
 
       "add.title": "Suggest a photo",
       "add.lead": "Upload your photo, place the exact point where it was taken, then send it. Your suggestion will be reviewed before it appears in the game.",
+      "add.safety": "⚠️ Safety first: never put yourself in danger to take a photo. No rooftops, ledges, building sites or restricted areas, and no photos from the middle of the road or while riding or driving. No photo is worth a risk.",
       "add.step1": "1. Choose your photo",
       "add.preview": "Preview of the chosen photo",
       "add.step2": "2. Place the exact point",
