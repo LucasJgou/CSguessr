@@ -55,6 +55,10 @@
   .nav a:hover { color: var(--paper); text-decoration: underline; text-underline-offset: 4px; }
   @media (min-width: 640px) { .nav { display: flex; } }
 
+  .top .towiki { min-height: 44px; padding: .45rem .9rem; font-size: .95rem; white-space: nowrap; gap: .35rem; }
+  @media (max-width: 420px) { .top { gap: .6rem; } .brand { font-size: 1.05rem; } .top .towiki { padding-inline: .65rem; } }
+  @media (max-width: 359px) { .top .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
   /* ---------- Héros ---------- */
   .hero { display: grid; gap: 2.2rem; padding-block: 2.2rem 3.5rem; align-items: center; }
   h1 { margin: 0; font-weight: 800; font-size: clamp(2.5rem, 1.1rem + 6vw, 5rem); line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
@@ -185,6 +189,7 @@
     <a href="progression.html" data-i18n="home.progress">Ma progression</a>
     <a href="ajouter.html" data-i18n="home.add">Ajouter une photo</a>
   </nav>
+  <a class="btn towiki" href="https://lucasjgou.github.io/WikiCS/">WikiCS <span aria-hidden="true">→</span></a>
   <span data-langswitch></span>
 </header>
 
