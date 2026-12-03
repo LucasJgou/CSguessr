@@ -77,5 +77,5 @@ const History = (() => {
     if (!r.ok) throw new Error("HTTP " + r.status);
   }
 
-  return { ok, loggedIn, login, logout, record, mine, wipe, keyOf, urlOf };
+  return { ok, token, loggedIn, login, logout, record, mine, wipe, keyOf, urlOf };
 })();
