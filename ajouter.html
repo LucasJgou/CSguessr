@@ -40,6 +40,10 @@
   #send:focus-visible, input:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
   #msg { margin-top: .9rem; font-weight: 600; min-height: 1.4em; }
   button.alt { border: 0; border-radius: 10px; padding: .7rem 1rem; font: 700 .95rem var(--font); background: var(--paper); color: var(--ink); cursor: pointer; }
+  #reward[hidden], #rewardLogin[hidden], #rwOut[hidden] { display: none; }
+  #rewardLogin { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  #rewardLogin input { flex: 1 1 160px; min-height: 44px; padding: .6rem; border-radius: 10px; border: 2px solid var(--line); font: 600 1rem var(--font); }
+  button.alt { min-height: 44px; }
   .hint { font-size: .9rem; color: #c3cec9; margin: .5rem 0 0; }
 </style>
 </head>
@@ -62,6 +66,18 @@
     <p class="hint" id="coords"></p>
   </div>
 
+  <div class="step" id="reward" hidden>
+    <h2 data-i18n="add.rewardTitle">Gagne des jetons WikiCS</h2>
+    <p class="hint" id="rewardText" aria-live="polite"></p>
+    <form id="rewardLogin" hidden>
+      <input id="rwPseudo" autocomplete="username" required data-i18n-placeholder="wiki.pseudo" data-i18n-aria-label="wiki.pseudo">
+      <input id="rwPass" type="password" autocomplete="current-password" minlength="6" required data-i18n-placeholder="wiki.password" data-i18n-aria-label="wiki.password">
+      <button class="alt" type="submit" data-i18n="wiki.login">Se connecter</button>
+    </form>
+    <p class="hint"><a href="https://lucasjgou.github.io/WikiCS/" target="_blank" rel="noopener" data-i18n="add.rewardAccount">Créer un compte sur WikiCS</a></p>
+    <button class="alt" type="button" id="rwOut" hidden data-i18n="wiki.logout">Se déconnecter</button>
+  </div>
+
   <button id="send" type="button" disabled data-i18n="add.send">Envoyer la photo</button>
     <div id="msg" role="status" aria-live="polite"></div>
 </main>
@@ -70,6 +86,7 @@
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="credits.js"></script>
+<script src="history.js"></script>
 <script>
 const CENTER = [48.7099, 2.1693];
 const MAX_SIDE = 1600;
@@ -136,6 +153,35 @@ function refresh() { $("send").disabled = !(blob && point); }
 const configured = typeof SUPABASE_URL === "string" && typeof SUPABASE_KEY === "string"
   && !SUPABASE_URL.includes("VOTRE-PROJET") && !SUPABASE_KEY.includes("VOTRE_CLE");
 
+/* ---------- Récompense en jetons (photo_rewards.sql) ---------- */
+// Le bloc ne s'affiche que si le script SQL est installé : sinon la page marche comme avant.
+let reward = 0, loginError = "";
+function renderReward() {
+  $("reward").hidden = !reward;
+  if (!reward) return;
+  const logged = History.loggedIn();
+  $("rewardText").textContent = loginError || tr(logged ? "add.rewardOn" : "add.rewardOff", { n: reward });
+  $("rewardLogin").hidden = logged; $("rwOut").hidden = !logged;
+}
+async function loadReward() {
+  if (!configured) return;
+  try {
+    const r = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/photo_reward_amount", {
+      method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" });
+    if (r.ok) reward = +(await r.json()) || 0;
+  } catch {}
+  renderReward();
+}
+$("rewardLogin").addEventListener("submit", async (e) => {
+  e.preventDefault(); loginError = "";
+  try { await History.login($("rwPseudo").value, $("rwPass").value); $("rwPass").value = ""; }
+  catch (err) { loginError = tr("add.rewardLoginFail", { err: err.message }); }
+  renderReward();
+});
+$("rwOut").addEventListener("click", () => { History.logout(); loginError = ""; renderReward(); });
+document.addEventListener("langchange", () => { loginError = ""; renderReward(); });
+loadReward();
+
 function resetForm() {
   $("file").value = ""; blob = null; $("preview").style.display = "none";
   if (marker) { map.removeLayer(marker); marker = null; } point = null;
@@ -155,6 +201,13 @@ $("send").addEventListener("click", async () => {
   $("msg").style.color = ""; $("msg").textContent = tr("add.sending");
   const root = SUPABASE_URL.replace(/\/$/, "");
   const auth = { apikey: SUPABASE_KEY, ...(SUPABASE_KEY.startsWith("eyJ") ? { Authorization: "Bearer " + SUPABASE_KEY } : {}) };
+  // Joueur connecté : envoi sous son compte, pour que la base sache à qui donner les jetons
+  let player = false;
+  if (reward && History.loggedIn()) {
+    const t = await History.token();
+    if (!t) { renderReward(); return fail(tr("add.rewardExpired")); }
+    auth.Authorization = "Bearer " + t; player = true;
+  }
   const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)) + ".jpg";
 
   try {
@@ -172,7 +225,7 @@ $("send").addEventListener("click", async () => {
     if (!ins.ok) throw new Error(tr("add.insRefused", { s: ins.status }));
 
     $("msg").style.color = "#7fe0ae";
-    $("msg").textContent = tr("add.sent");
+    $("msg").textContent = tr("add.sent") + (player ? " " + tr("add.rewardLater", { n: reward }) : "");
     resetForm();
   } catch (err) {
     fail(tr("add.fail", { err: err.message || tr("add.conn") }));
