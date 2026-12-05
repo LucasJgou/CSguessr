@@ -145,6 +145,50 @@
 
   @media (prefers-reduced-motion: reduce) { #mapwrap { transition: none; } #photo { transition: none; } }
 
+  /* ---------- Téléphone pendant la partie : la photo et la carte se partagent l'écran, sans se recouvrir ---------- */
+  @media (max-width: 640px) and (orientation: portrait) {
+    body.playing { --top: calc(env(safe-area-inset-top, 0px) + 54px); --maph: 46vh; --maph: 46dvh; }
+    body.playing:has(#mapwrap.open) { --maph: 66vh; --maph: 66dvh; }
+    body.playing.mp { --top: calc(env(safe-area-inset-top, 0px) + 98px); }
+    body.playing.bigphoto { --maph: calc(112px + env(safe-area-inset-bottom, 0px)); }
+    body.playing #stage { top: var(--top); bottom: var(--maph); }
+    body.playing #mapwrap, body.playing #mapwrap.open, body.playing #mapwrap:hover, body.playing #mapwrap:hover:not(.open) {
+      left: 0; right: 0; bottom: 0; width: auto; height: var(--maph); border-radius: 16px 16px 0 0; }
+    body.playing #result.corner { top: calc(var(--top) + 4px); bottom: auto; left: 8px; right: 8px; width: auto; padding: .45rem .75rem; border-radius: 12px; opacity: .94; }
+    body.playing #result.corner h2 { font-size: 1rem; margin: 0; }
+    body.playing #result.corner p { font-size: .82rem; line-height: 1.3; margin: 0; }
+    /* multijoueur : scores en une seule ligne qu'on fait glisser, au-dessus de la photo */
+    body.playing #mpboard { top: calc(env(safe-area-inset-top, 0px) + 54px); left: 8px; right: 8px; width: auto; height: 38px; padding: .25rem .7rem; overflow: hidden; }
+    body.playing #mpboard h2 { display: none; }
+    body.playing #mpboard .scores { display: flex; gap: 1.1rem; overflow-x: auto; white-space: nowrap; }
+    body.playing #mpboard .scores li { flex: none; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body.playing { --mapw: 46vw; --top: calc(env(safe-area-inset-top, 0px) + 52px); }
+    body.playing:has(#mapwrap.open) { --mapw: 62vw; }
+    body.playing.bigphoto { --mapw: 190px; }
+    body.playing #stage { top: var(--top); right: var(--mapw); }
+    body.playing #hud { right: calc(var(--mapw) + 8px); flex-wrap: wrap; }
+    body.playing #mapwrap, body.playing #mapwrap.open, body.playing #mapwrap:hover, body.playing #mapwrap:hover:not(.open) {
+      top: 0; right: 0; bottom: 0; width: var(--mapw); height: auto; border-radius: 16px 0 0 16px; }
+    body.playing #result.corner { left: 8px; bottom: 8px; width: calc(100vw - var(--mapw) - 16px); padding: .7rem .9rem; }
+    body.playing #mpboard { top: var(--top); width: 170px; max-height: 40vh; padding: .4rem .6rem; }
+  }
+  @media (max-width: 640px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+    body.playing #photo { object-fit: contain; }
+    body.playing #stage, body.playing #mapwrap { transition: top .22s, right .22s, bottom .22s, width .22s, height .22s; }
+    body.playing #hud { flex-wrap: nowrap; }   /* une seule ligne, pour ne jamais mordre sur la photo */
+    body.playing #hud .pill { white-space: nowrap; padding: .35rem .6rem; }
+    body.playing .leaflet-control-zoom { display: none; }   /* au doigt : on pince pour zoomer */
+    body.playing #hud .pill:not(#addlink):not(#boardlink):not([hidden]) { min-height: 36px; display: flex; align-items: center; }
+    body.playing #hud .pill[hidden] { display: none; }
+    body.playing #toggle { display: block; min-height: 40px; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+    body.playing #guess { min-height: 56px; padding-bottom: max(.9rem, env(safe-area-inset-bottom)); touch-action: manipulation; }
+    body.playing.bigphoto #map { display: none; }
+    body.playing.bigphoto #toggle { position: static; flex: 1; margin: 6px; }
+    body.playing.bigphoto #mapwrap { background: var(--ink); }
+  }
+
   /* ---------- Multijoueur ---------- */
   .startcard .mpbtn { margin-top: .6rem; background: transparent; color: var(--ink); border: 2px solid var(--ink); }
   .startcard .mpbtn:hover { background: var(--ink); color: var(--paper); }
@@ -449,7 +493,7 @@ function renderTexts() {
   renderWeek();
   if (order.length) $("round").textContent = tr("round", { n: round + 1, total: order.length });
   $("score").textContent = total + " " + tr("pts");
-  $("toggle").textContent = $("mapwrap").classList.contains("open") ? tr("map.reduce") : tr("map.enlarge");
+  $("toggle").textContent = document.body.classList.contains("bigphoto") ? tr("map.show") : $("mapwrap").classList.contains("open") ? tr("map.reduce") : tr("map.enlarge");
   const last = order.length && round === order.length - 1;
   if (locked) $("guess").textContent = last ? tr("btn.seeScore") : tr("btn.next");
   else $("guess").textContent = guess ? tr("btn.validate") : tr("btn.place");
@@ -470,16 +514,27 @@ map.on("click", (e) => {
 });
 
 function resizeMap() { setTimeout(() => map.invalidateSize(), 260); }
+// Téléphone : mêmes conditions que dans le CSS
+const PHONE = matchMedia("(max-width: 640px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px)");
+if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({ pan: true })).observe($("map"));
 $("mapwrap").addEventListener("mouseenter", resizeMap);
 $("mapwrap").addEventListener("mouseleave", resizeMap);
 $("toggle").addEventListener("click", () => {
-  $("mapwrap").classList.toggle("open");
+  if (document.body.classList.contains("bigphoto")) document.body.classList.remove("bigphoto");
+  else $("mapwrap").classList.toggle("open");
   renderTexts();
   resizeMap();
 });
 
 // Photo
-$("stage").addEventListener("click", (e) => { if (e.target.id === "photo") $("stage").classList.toggle("cover"); });
+$("stage").addEventListener("click", (e) => {
+  if (e.target.id !== "photo") return;
+  if (!PHONE.matches) return $("stage").classList.toggle("cover");
+  // téléphone : toucher la photo replie la carte pour la voir en grand, toucher à nouveau la ramène
+  document.body.classList.toggle("bigphoto");
+  $("mapwrap").classList.remove("open");
+  renderTexts(); resizeMap();
+});
 // Photo qui ne charge pas : on la remplace par une autre pour ne pas bloquer la partie (surtout en mode chronométré).
 // Pas en multijoueur : les photos ont été choisies par l'hôte et tout le monde doit voir la même.
 const brokenPhotos = new Set();
@@ -528,6 +583,7 @@ function startRound() {
   $("result").style.display = "none";
   $("result").classList.remove("corner");
   $("stage").classList.remove("cover");
+  document.body.classList.remove("bigphoto");
   $("mapwrap").classList.remove("open");
   $("guess").disabled = true;
   $("photo").src = order[round].file;
@@ -569,6 +625,7 @@ function validate() {
   trueMarker = L.circleMarker([target.lat, target.lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#2f9e6b", fillOpacity: 1 }).addTo(map);
   if (guess) line = L.polyline([guess, [target.lat, target.lng]], { color: "#d2493f", weight: 3, dashArray: "6 8" }).addTo(map);
 
+  document.body.classList.remove("bigphoto");
   $("mapwrap").classList.add("open");
   setTimeout(() => {
     map.invalidateSize();
