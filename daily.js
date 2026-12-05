@@ -20,29 +20,30 @@
     if (!plan) return;
     const logged = History.loggedIn(), res = logged && result && result.day ? result : null;
     const list = $("days"); list.textContent = "";
-    plan.forEach((n, i) => {
+    const shown = res && res.schedule ? res.schedule : plan, first = res && res.first_day ? res.first_day : 1;
+    shown.forEach((n, i) => {
       const li = document.createElement("li"), d = document.createElement("span"), t = document.createElement("b");
-      d.textContent = tr("daily.day", { n: i + 1 }); t.textContent = "+" + n;
+      d.textContent = tr("daily.day", { n: first + i }); t.textContent = "+" + n + (i === 6 ? " 🎁" : "");
       li.append(d, t);
       if (res && i < res.day) li.className = i === res.day - 1 ? "done today" : "done";
       if (li.className) { const ok = document.createElement("i"); ok.textContent = "✓"; ok.setAttribute("aria-label", tr("daily.claimed")); li.append(ok); }
       list.append(li);
     });
     let title = tr("daily.title"), text;
-    if (!logged) text = tr("daily.invite", { n: plan.reduce((a, b) => a + b, 0) });
+    if (!logged) text = tr("daily.invite");
     else if (error) text = error;
     else if (result && result.status === "noprofile") text = tr("daily.noProfile");
     else if (!res) text = tr("daily.loading");
     else {
-      const full = res.day === plan.length;
+      const full = res.day === 7;
       title = tr(full ? "daily.fullTitle" : res.streak === 1 ? "daily.firstTitle" : "daily.loyalTitle", { n: res.streak });
       text = res.status === "ok" ? tr("daily.won", { n: res.tokens }) : tr("daily.already");
-      text += " " + (full ? tr("daily.fullText", { w: Math.floor(res.streak / plan.length) })
-        : tr("daily.next", { n: plan[res.day] }));
+      if (res.status === "ok" && res.new_boosters) text += " " + tr("daily.booster");
+      text += " " + (full ? tr("daily.fullText", { w: res.streak / 7 }) + " " : "") + tr("daily.next", { n: res.next });
     }
     $("dailyTitle").textContent = title;
     $("dailyText").textContent = text;
-    $("balance").textContent = res ? tr("daily.balance", { n: res.balance }) : "";
+    $("balance").textContent = res ? tr("daily.balance", { n: res.balance }) + (res.boosters ? " · " + tr("daily.boosters", { n: res.boosters }) : "") : "";
     $("dailyLogin").hidden = logged;
     $("dailyErr").textContent = loginError;
     $("dailyOut").hidden = !logged;
@@ -57,7 +58,7 @@
         const r = await rpc("claim_daily_reward", token);
         // retour sur l'onglet le même jour : on garde le message « tu as gagné »
         if (!(result && result.status === "ok" && r.status === "already" && r.streak === result.streak)) result = r;
-        else result.balance = r.balance;
+        else { result.balance = r.balance; result.boosters = r.boosters; }
       }
     } catch { error = tr("daily.fail"); }
     busy = false; paint();

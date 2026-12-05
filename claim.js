@@ -139,6 +139,10 @@
       panel.appendChild(loginBtn());
     }
     panel.appendChild(openLink(profile || noProfile ? "" : "ghost"));
+    if (profile) {
+      const q = el("a", "wk-btn ghost", T("wiki.quests")); q.href = "../WikiCS/quetes.html";
+      panel.appendChild(q);
+    }
     if (getS()) {
       const out = el("button", "wk-btn ghost", T("wiki.logout")); out.type = "button";
       out.addEventListener("click", async () => { setS(null); endResult = undefined; await refresh(); });
