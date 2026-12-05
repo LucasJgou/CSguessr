@@ -169,8 +169,9 @@
   async function claimEnd() {
     if (endScore === null || endResult !== undefined || !profile) return;
     claiming = true; renderEnd();
-    endResult = await claim(endScore);
-    claiming = false;
+    const game = gameId, won = await claim(endScore);
+    if (game !== gameId) return;   // une autre partie a commencé entre-temps
+    endResult = won; claiming = false;
     await fetchProfile();
     const pe = $("pseudo"); if (pe && !pe.value && profile) pe.value = profile.pseudo;   // pseudo du compte, si le champ est vide
     renderPanel(); renderEnd();
@@ -236,11 +237,20 @@
     const bal = document.querySelector("#end .endcard .bigscore");
     if (bal && !$("wikiEnd")) { const box = el("div"); box.id = "wikiEnd"; box.hidden = true; box.setAttribute("aria-live", "polite"); bal.after(box); }
 
+    // Fin d'une partie : place le bloc des jetons après « anchor » et réclame ceux de ce score.
+    // Le barème de la base va jusqu'à 25 000 points (une partie multijoueur longue peut les dépasser).
+    function endGame(score, anchor) {
+      const box = $("wikiEnd");
+      if (box && anchor) anchor.after(box);
+      endScore = Math.min(Math.max(Math.round(score) || 0, 0), 25000); endResult = undefined; claiming = false;
+      renderEnd(); claimEnd();
+    }
+    window.wikiGameEnd = (score, anchor) => { gameId++; endGame(score, anchor); };
+
     hook("newGame", () => { gameId++; endScore = null; endResult = undefined; claiming = false; renderEnd(); });
     hook("showEnd", () => {
-      endScore = typeof total === "number" ? total : 0; endResult = undefined;
       const pe = $("pseudo"); if (pe && profile) pe.value = profile.pseudo;   // pseudo du compte déjà rempli
-      renderEnd(); claimEnd();
+      endGame(typeof total === "number" ? total : 0, bal);
     });
 
     document.addEventListener("langchange", () => { renderPanel(); renderEnd(); if (modal) modal._t(); });

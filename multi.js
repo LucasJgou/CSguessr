@@ -269,7 +269,7 @@
     order = S.photos; round = d.n; locked = false; guess = null; result = null;
     clearLayers();
     $("result").style.display = "none"; $("result").classList.remove("corner");
-    $("stage").classList.remove("cover"); $("mapwrap").classList.remove("open");
+    $("stage").classList.remove("cover"); $("mapwrap").classList.remove("open"); document.body.classList.remove("bigphoto");
     $("guess").disabled = true;
     $("photo").src = d.photo.file;
     map.setView(CENTER, START_ZOOM);
@@ -318,6 +318,7 @@
       const ln = L.polyline([[r.lat, r.lng], [t.lat, t.lng]], { color: mine ? "#d2493f" : "#7f8f98", weight: mine ? 3 : 2, dashArray: "6 8" }).addTo(map);
       layers.push(mk, ln); pts.push([r.lat, r.lng]);
     });
+    document.body.classList.remove("bigphoto");
     $("mapwrap").classList.add("open");
     setTimeout(() => { map.invalidateSize(); map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 19 }); }, 280);
 
@@ -376,6 +377,9 @@
     $("mpSave").disabled = false; $("mpSave").textContent = T("mp.save");
     $("mpSaveMsg").textContent = T("mp.ephemeral");
     $("mpFinal").hidden = false;
+    // Jetons WikiCS de la partie multijoueur (claim.js)
+    const mine = ranking.find((r) => r.id === sess.state.meId);
+    if (mine && window.wikiGameEnd) window.wikiGameEnd(mine.total, $("mpFinalList"));
     $("mpMenuBtn").focus();
   }
 
