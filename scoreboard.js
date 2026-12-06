@@ -12,7 +12,8 @@ const makeScoreboard = (opts) => {
     && !SUPABASE_URL.includes("VOTRE-PROJET") && !SUPABASE_KEY.includes("VOTRE_CLE");
   const root = remote ? SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/" : null;
   const H = remote ? { apikey: SUPABASE_KEY, ...(SUPABASE_KEY.startsWith("eyJ") ? { Authorization: "Bearer " + SUPABASE_KEY } : {}) } : {};
-  const MAX_ROWS = 1000;   // nombre maximum de joueurs pris en compte pour le classement et le calcul du rang
+  const MAX_ROWS = 1000;
+  const SESSION = () => { try { return JSON.parse(localStorage.getItem("wm_s")); } catch { return null; } };   // nombre maximum de joueurs pris en compte pour le classement et le calcul du rang
 
   const readAll = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } };
   const writeLocal = (a) => { try { localStorage.setItem(LS_KEY, JSON.stringify(a)); } catch {} };
@@ -49,7 +50,8 @@ const makeScoreboard = (opts) => {
   async function loadBests(n) {
     const week = weekly ? Weekly.weekStart() : null;
     if (!remote) return bests(readLocal(week)).slice(0, n);
-    let r = await fetch(root + opts.view + "?select=key,pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + n, { headers: H });
+    // Vue « top 30 + meilleur score de chacun des autres joueurs » : un même compte peut y avoir plusieurs lignes
+    let r = await fetch(root + opts.view + "?select=pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + n, { headers: H });
     if (r.status === 404) {
       if (weekly) return fromTable(week, n);
       r = await fetch(root + opts.table + "?select=pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + MAX_ROWS, { headers: H });
@@ -79,11 +81,20 @@ const makeScoreboard = (opts) => {
       list.push({ pseudo, score, t: Date.now(), ...(weekly ? { w: Weekly.weekStart() } : {}) });
       writeLocal(list);
     } else {
-      // la semaine (week_start) est fixée par la base : le navigateur n'envoie que le pseudo et le score
-      const r = await fetch(root + opts.table, {
+      // Seuls les comptes enregistrent un score, sous leur pseudo de compte (choisi par la base, pas par le navigateur)
+      let s = SESSION();
+      if (!s) throw new Error("login");
+      if (Date.now() > s.exp && s.refresh) {
+        const t = await fetch(root.replace("/rest/v1/", "") + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.refresh }) });
+        if (!t.ok) { try { localStorage.removeItem("wm_s"); } catch {} throw new Error("login"); }
+        const j = await t.json();
+        s = { token: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000, id: j.user.id, email: j.user.email };
+        try { localStorage.setItem("wm_s", JSON.stringify(s)); } catch {}
+      }
+      const r = await fetch(root + "rpc/submit_score", {
         method: "POST",
-        headers: { ...H, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({ pseudo, score })
+        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + s.token, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_mode: weekly ? "competitive" : "solo", p_score: score })
       });
       await check(r, "ajout");
     }
@@ -91,14 +102,15 @@ const makeScoreboard = (opts) => {
     try {
       const list = await loadBests(MAX_ROWS);
       const key = pseudo.toLowerCase();
-      const mine = list.find((x) => String(x.key || x.pseudo).trim().toLowerCase() === key);
-      const best = mine ? mine.score : score;
-      return { rank: list.filter((x) => x.score > best).length + 1, total: list.length, best };
+      const mine = list.filter((x) => String(x.pseudo).trim().toLowerCase() === key);
+      const best = mine.length ? Math.max(...mine.map((x) => x.score)) : score;
+      const players = new Set(list.map((x) => String(x.pseudo).trim().toLowerCase()));
+      return { rank: new Set(list.filter((x) => x.score > best).map((x) => String(x.pseudo).trim().toLowerCase())).size + 1, total: players.size, best };
     } catch (e) { console.error(e); return { rank: null, total: null, best: score }; }
   }
 
   return { top, all, previous, submit, shared: remote };
 };
 
-const Scoreboard = makeScoreboard({ table: "scores", view: "scores_best", lsKey: "geoguessr_scores_v1", weekly: false });
-const CompetitiveBoard = makeScoreboard({ table: "scores_comp", view: "scores_comp_best", lsKey: "geoguessr_scores_comp_v1", weekly: true });
+const Scoreboard = makeScoreboard({ table: "scores", view: "board_classic", lsKey: "geoguessr_scores_v1", weekly: false });
+const CompetitiveBoard = makeScoreboard({ table: "scores_comp", view: "board_comp", lsKey: "geoguessr_scores_comp_v1", weekly: true });

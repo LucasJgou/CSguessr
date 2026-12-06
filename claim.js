@@ -143,6 +143,10 @@
       const q = el("a", "wk-btn ghost", T("wiki.quests")); q.href = "../WikiCS/quetes.html";
       panel.appendChild(q);
     }
+    if (profile) {
+      const pn = el("a", "wk-btn ghost", T("wiki.changePseudo")); pn.href = "../WikiCS/index.html#pseudo";
+      panel.appendChild(pn);
+    }
     if (getS()) {
       const out = el("button", "wk-btn ghost", T("wiki.logout")); out.type = "button";
       out.addEventListener("click", async () => { setS(null); endResult = undefined; await refresh(); });
@@ -177,11 +181,18 @@
     if (game !== gameId) return;   // une autre partie a commencé entre-temps
     endResult = won; claiming = false;
     await fetchProfile();
-    const pe = $("pseudo"); if (pe && !pe.value && profile) pe.value = profile.pseudo;   // pseudo du compte, si le champ est vide
+    syncPseudo();
     renderPanel(); renderEnd();
   }
 
-  async function refresh() { await fetchProfile(); renderPanel(); renderEnd(); }
+  // Écran de fin : le score est enregistré sous le pseudo du compte (non modifiable ici)
+  function syncPseudo() {
+    const pe = $("pseudo"), hint = $("pseudoHint"), btn = $("saveBtn"); if (!pe) return;
+    pe.value = profile ? profile.pseudo : "";
+    if (hint) hint.textContent = profile ? T("end.asAccount") : T("end.loginNeeded");
+    if (btn && !btn.disabled) btn.textContent = profile ? T("end.save") : T("wiki.login");
+  }
+  async function refresh() { await fetchProfile(); syncPseudo(); renderPanel(); renderEnd(); }
 
   /* ---------- Fenêtre de connexion ---------- */
   let modal = null, inId, inPw, msg;
@@ -217,6 +228,9 @@
       run(async () => {
         const id = inId.value.trim();
         if (!/^[A-Za-z0-9_]{3,16}$/.test(id)) throw new Error(T("wiki.badPseudo"));
+        const bad = await fetch(root + "/rest/v1/rpc/pseudo_check", { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p: id }) })
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (bad) throw new Error(T("wiki.pseudo_" + bad));
         const j = await authCall("signup", { email: mail(id), password: inPw.value, data: { pseudo: id } });
         if (!j.access_token) throw new Error(T("wiki.confirm"));
         keep(j);
@@ -228,6 +242,7 @@
   }
   function showModal() { if (!modal) buildModal(); modal._t(); msg.textContent = ""; modal.hidden = false; inId.focus(); }
   function hideModal() { if (modal) modal.hidden = true; }
+  window.wkLogin = showModal;
 
   /* ---------- Branchement sur le jeu ---------- */
   function hook(name, after) {
@@ -253,7 +268,7 @@
 
     hook("newGame", () => { gameId++; endScore = null; endResult = undefined; claiming = false; renderEnd(); });
     hook("showEnd", () => {
-      const pe = $("pseudo"); if (pe && profile) pe.value = profile.pseudo;   // pseudo du compte déjà rempli
+      syncPseudo();
       endGame(typeof total === "number" ? total : 0, bal);
     });
 
