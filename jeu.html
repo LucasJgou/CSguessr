@@ -111,6 +111,8 @@
   .eyebrow { margin: 0; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; color: #5b6b66; }
   .bigscore { font-weight: 800; font-size: clamp(3.5rem, 16vw, 5.5rem); line-height: 1.05; margin: .25rem 0 .5rem; font-variant-numeric: tabular-nums; }
   .bigscore small { font-size: 1.1rem; font-weight: 600; color: #5b6b66; margin-left: .35rem; }
+  .endcard .hint { margin: .5rem 0 0; font-size: .9rem; color: #3b4c47; }
+  .endcard input[readonly] { background: #eef1ee; }
   .endcard label { display: block; font-weight: 600; margin: 1rem 0 .4rem; }
   .endcard input { width: 100%; padding: .8rem; border: 2px solid var(--line); border-radius: 10px; font: 600 1.05rem var(--font); text-align: center; background: #fff; color: var(--ink); }
   .endcard input:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-color: var(--ink); }
@@ -370,7 +372,8 @@
 
     <form id="pseudoForm">
       <label for="pseudo" data-i18n="end.label">Ton pseudo pour le classement</label>
-      <input id="pseudo" maxlength="16" autocomplete="nickname" required data-i18n-placeholder="end.placeholder" placeholder="Ex : Marie">
+      <input id="pseudo" maxlength="16" readonly autocomplete="off" data-i18n-placeholder="end.placeholder" placeholder="">
+      <p id="pseudoHint" class="hint"></p>
       <button type="submit" id="saveBtn" data-i18n="end.save">Enregistrer mon score</button>
     </form>
 
@@ -728,16 +731,17 @@ function showEnd() {
   $("pseudoForm").hidden = false;
   $("saveBtn").disabled = false;
   $("saveBtn").textContent = tr("end.save");
-  try { $("pseudo").value = localStorage.getItem("geoguessr_pseudo") || ""; } catch {}
+  $("pseudo").value = "";
   $("end").style.display = "flex";
-  $("pseudo").focus();
+  $("saveBtn").focus();
 }
 
 $("pseudoForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  // Le score s'enregistre sous le pseudo du compte : sans compte, on propose de se connecter
+  if (!History.loggedIn()) { if (window.wkLogin) window.wkLogin(); return; }
   const pseudo = $("pseudo").value.trim();
   if (!pseudo) return;
-  try { localStorage.setItem("geoguessr_pseudo", pseudo); } catch {}
   $("saveBtn").disabled = true; $("saveBtn").textContent = tr("end.saving");
   const ratio = total / (MAX_POINTS * order.length);
   try {
