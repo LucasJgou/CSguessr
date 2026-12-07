@@ -115,9 +115,12 @@
   const panel = el("aside"); panel.id = "wiki";
   document.body.appendChild(panel);
 
-  function openLink(cls) {
+  // Sur l'écran de fin la partie est terminée : on reste dans le même onglet, comme le bouton WikiCS de l'accueil.
+  // Dans le panneau (pendant une partie), un nouvel onglet évite de perdre la partie en cours.
+  function openLink(cls, sameTab) {
     const a = el("a", "wk-btn" + (cls ? " " + cls : ""), T("wiki.open"));
-    a.href = WIKI_URL; a.target = "_blank"; a.rel = "noopener";
+    a.href = WIKI_URL;
+    if (!sameTab) { a.target = "_blank"; a.rel = "noopener"; }
     return a;
   }
   function loginBtn(cls) {
@@ -171,7 +174,7 @@
     } else if (endResult === null) box.appendChild(el("span", "", T("wiki.claimFail")));
     else if (endResult > 0) box.appendChild(el("span", "won", T("wiki.won", { tokens: fmt(endResult) })));
     else box.appendChild(el("span", "", endScore < 1000 ? T("wiki.tooLow") : T("wiki.cap")));
-    box.appendChild(openLink(""));
+    box.appendChild(openLink("", true));
   }
 
   async function claimEnd() {
