@@ -161,6 +161,8 @@ test("partie complète : manches synchronisées, scores en direct, classement fi
   all.forEach((s) => assert.equal(s.state.round, 2));
   host.submitGuess(2000, 5, null); bob.submitGuess(2000, 5, null);
   w.hub.kill("ABCD", "g2"); await flush();
+  assert.equal(host.state.phase, "round");                                   // départ pas encore confirmé
+  await w.clock.advance(MC.ABSENT_MS + 100);
   assert.equal(host.state.phase, "reveal");
   assert.equal(host.state.guesses[2].g2.missed, true);
 
@@ -204,6 +206,8 @@ test("un joueur qui part en cours de manche n'est plus attendu", async () => {
   await begin(w, { rounds: 2, timer: 0 });
   w.host.submitGuess(1, 1, null); w.guests[0].submitGuess(1, 1, null);
   w.hub.kill("ABCD", "g2"); await flush();
+  assert.equal(w.host.state.phase, "round");
+  await w.clock.advance(MC.ABSENT_MS + 100);
   assert.equal(w.host.state.phase, "reveal");
   assert.equal(w.host.scoreboard().find((r) => r.pseudo === "Cara").left, true);
 });
