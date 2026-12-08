@@ -10,6 +10,7 @@
 
   const MAX_PLAYERS = 12;
   const SETTLE_MS = 900;        // attente des infos de présence avant de décider si le salon existe
+  const ABSENT_MS = 10000;     // un joueur n'est jugé parti qu'après 10 s d'absence continue (la présence temps réel clignote parfois)
   const GRACE_MS = 4000;        // après la fin du minuteur, l'hôte attend encore un peu les réponses en retard
   const NEXT_MS = 12000;        // pause entre deux manches (l'hôte peut la raccourcir)
   const START_DELAY_MS = 3000;  // temps laissé aux joueurs pour charger les photos avant la 1re manche
@@ -52,7 +53,7 @@
 
     const changeFns = [], eventFns = [];
     const timers = {};
-    let channel = null, settled = false, endedFor = -1;
+    let channel = null, settled = false, endedFor = -1; const absentSince = {};
 
     const emit = (type, data) => eventFns.slice().forEach((f) => f(type, data));
     const changed = () => changeFns.slice().forEach((f) => f(S));
@@ -112,6 +113,9 @@
       S.players = (list || []).filter((p) => p && p.id != null).map((p) => ({
         id: String(p.id), pseudo: str(p.pseudo || "?", 20), host: !!p.host, started: !!p.started, joinedAt: +p.joinedAt || 0
       })).sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+      const nowT = now(), here = new Set(S.players.map((p) => p.id));
+      here.forEach((id) => delete absentSince[id]);
+      S.participants.forEach((id) => { if (!here.has(id) && absentSince[id] == null) absentSince[id] = nowT; });
       const h = S.players.find((p) => p.host);
       S.hostId = h ? h.id : null;
       if (settled && !S.hostId && ["lobby", "starting", "round", "reveal"].includes(S.phase)) return close("hostLeft");
@@ -133,7 +137,7 @@
         S.photos = m.photos.slice(0, 20).map((p) => ({ file: str(p && p.file, 400), lat: +(p && p.lat), lng: +(p && p.lng) }));
         if (!S.photos.length || !S.photos.every(validPhoto)) return close("invalid");
         S.config = { rounds: S.photos.length, timer: Math.max(0, Math.min(600, m.timer | 0)) };
-        S.guesses = []; S.round = -1; S.final = null; S.saved = false; endedFor = -1;
+        S.guesses = []; S.round = -1; S.final = null; S.saved = false; endedFor = -1;  Object.keys(absentSince).forEach((k) => delete absentSince[k]);
         S.phase = "starting";
         emit("start", { photos: S.photos, rounds: S.config.rounds, timer: S.config.timer });
         if (iAmHost()) setTimerKey("startDelay", START_DELAY_MS, () => send({ t: "round", n: 0 }));
@@ -200,9 +204,11 @@
     /* ---------- Hôte ---------- */
     function checkAllIn() {
       if (!iAmHost() || S.phase !== "round") return;
-      const present = new Set(S.players.map((p) => p.id));
-      const g = S.guesses[S.round] || {};
-      if (S.participants.filter((id) => present.has(id)).every((id) => g[id])) endRound(S.round);
+      const g = S.guesses[S.round] || {}, t = now();
+      // absent = disparu depuis plus de ABSENT_MS ; un joueur qui « clignote » reste attendu
+      const waiting = S.participants.filter((id) => !g[id] && !(absentSince[id] != null && t - absentSince[id] >= ABSENT_MS));
+      if (!waiting.length) return endRound(S.round);
+      if (S.participants.some((id) => !g[id] && absentSince[id] != null)) setTimerKey("recheck", ABSENT_MS, checkAllIn);
     }
 
     function endRound(n) {
@@ -290,7 +296,7 @@
     };
   }
 
-  const api = { createSession, makeCode, normalizeCode, MAX_PLAYERS, SETTLE_MS, GRACE_MS, NEXT_MS, START_DELAY_MS };
+  const api = { createSession, makeCode, normalizeCode, MAX_PLAYERS, ABSENT_MS, SETTLE_MS, GRACE_MS, NEXT_MS, START_DELAY_MS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MultiCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
