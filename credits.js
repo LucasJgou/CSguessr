@@ -40,6 +40,7 @@
       data1: "Les photos sont proposées par les joueurs et vérifiées avant d’apparaître dans le jeu. Le classement enregistre ton pseudo et ton score.",
       data2: "Les noms, logos et marques cités appartiennent à leurs propriétaires respectifs.",
       related: "Jeu associé : ",
+      course: "Projet réalisé dans le cadre du cours d’anglais GameLab à CentraleSupélec.",
       copyright: "© " + INFO.year + " " + INFO.name + " - Créé par Lucas Jégou, Roman Joly et Maxime Maygnan"
     },
     en: {
@@ -54,6 +55,7 @@
       data1: "Photos are suggested by players and reviewed before they appear in the game. The leaderboard stores your nickname and your score.",
       data2: "The names, logos and trademarks mentioned belong to their respective owners.",
       related: "Related game: ",
+      course: "Project developed as part of the GameLab English course at CentraleSupélec.",
       copyright: "© " + INFO.year + " " + INFO.name + " - Created by Lucas Jégou, Roman Joly and Maxime Maygnan"
     }
   };
@@ -113,7 +115,7 @@ dialog.credits::backdrop{background:rgba(0,0,0,.65)}
     body.append(h("h3", "", t("data")));
     body.append(h("p", "", t("data1")), h("p", "", t("data2")));
     const j = h("p", "", t("related")); j.append(ext("WikiCS", WIKI_URL));
-    body.append(j, h("p", "", t("copyright")));
+    body.append(j, h("p", "", t("course")), h("p", "", t("copyright")));
 
     const close = h("button", "", t("close")); close.type = "button"; close.style.marginTop = ".8rem"; close.onclick = () => d.close();
     body.append(close);
