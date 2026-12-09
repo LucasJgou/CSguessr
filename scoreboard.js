@@ -50,7 +50,7 @@ const makeScoreboard = (opts) => {
   async function loadBests(n) {
     const week = weekly ? Weekly.weekStart() : null;
     if (!remote) return bests(readLocal(week)).slice(0, n);
-    // Vue « top 30 + meilleur score de chacun des autres joueurs » : un même compte peut y avoir plusieurs lignes
+    // Vue « un score par joueur » (son meilleur) ; bests() garantit aussi un seul score par pseudo si la vue renvoie des doublons
     let r = await fetch(root + opts.view + "?select=pseudo,score,created_at&order=score.desc,created_at.asc&limit=" + n, { headers: H });
     if (r.status === 404) {
       if (weekly) return fromTable(week, n);
@@ -59,7 +59,7 @@ const makeScoreboard = (opts) => {
       return bests(await r.json()).slice(0, n);
     }
     await check(r, "lecture");
-    return r.json();
+    return bests(await r.json()).slice(0, n);
   }
 
   const top = (n = 3) => loadBests(n);
