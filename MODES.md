@@ -52,3 +52,24 @@ Les anciens liens `index.html?salon=CODE` redirigent automatiquement vers `jeu.h
 ## Jetons du podium hebdomadaire
 
 Le top 3 du classement compétitif de la semaine passée reçoit des jetons Wikimaster : 1er 10, 2e 6, 3e 3 (montants dans `weekly_rewards.sql` et `Weekly.REWARDS`). Le joueur connecté les reçoit en ouvrant le classement compétitif ; une seule fois par semaine. Nécessite `scores_competitive.sql` puis `weekly_rewards.sql` sur Supabase.
+
+## Mode Hardcore (`hardcore.html`)
+
+5 défis presque impossibles, accessibles depuis le menu **Quêtes** de WikiCS (bouton « Zone Hardcore ») ou directement par `hardcore.html`. Un seul point sous le seuil et la tentative est perdue (bouton **Rejouer**). Réussir un défi donne un **titre en flammes** (italique, dégradé animé) affiché à côté du pseudo dans les classements ; réussir les 5 donne **« Obédient Créateur de la Matière Cosmique et de CSguessr »**.
+
+| Défi | Nom | Règle | Seuil par photo | Titre |
+|---|---|---|---|---|
+| 1 | Le Marathon Infernal | 50 photos, 4 s, défilement automatique | 4900 (≈ 2 m) | Forçat du Brasier |
+| 2 | La Boucle Parfaite | la même photo 5 fois, 30 s | 4990 (≈ 20 cm) | Orfèvre de Cendre |
+| 3 | Le Plan Figé | 10 photos, 8 s, carte sans zoom (zoom 17 imposé, déplaçable) | 4750 (≈ 5 m) | Oracle Sans Zoom |
+| 4 | La Lentille du Chaos | 10 photos, 10 s, photo agrandie ×3 au hasard | 4850 (≈ 3 m) | Œil du Chaos |
+| 5 | L'Éclair Noir | 15 photos visibles 0,5 s, puis 10 s pour placer le point | 4875 (≈ 2,5 m) | Rétine d'Éclair |
+
+Le barème est celui de `jeu.html` : `5000 · e^(−d/100)`. **5000 pile exigerait moins de 1 cm** : aucun défi ne l'exige.
+Le défi 1 est verrouillé tant que la base compte moins de 50 photos différentes.
+
+- **Réglages** : tout est dans `DEFIS` (`hardcore-core.js`). Les mêmes valeurs (manches, seuil) sont dans `hardcore.sql` (table `hardcore_defis`) : si tu en changes une, change-la aux deux endroits.
+- **Base** : coller `hardcore.sql` dans Supabase → SQL Editor → Run (une fois). Tables `hardcore_defis`, `hardcore_runs`, `hardcore_titles` (sans accès direct) et fonctions `hardcore_start`, `hardcore_finish`, `my_hardcore`, `hardcore_titles`. Il faut un compte Wikimaster pour gagner un titre ; sans compte, la page sert d'entraînement.
+- **Ambiance** : sons générés par le navigateur (WebAudio), aucun fichier. Bouton « Son » pour couper (réglage mémorisé).
+- **Limite connue** : comme pour les scores, les points sont calculés dans le navigateur. La base revérifie le nombre de manches, le seuil de chaque manche et la durée minimale depuis le départ, mais un joueur technique pourrait encore forger une réussite.
+- **Tests** : `node tests/hardcore.test.js`.

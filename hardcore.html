@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hardcore – CSguessr</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090b; --panel: #11151a; --line: #2a1d1a; --text: #ece6dc; --dim: #9a8f84;
+    --fire: #ff4a1c; --amber: #ffb02e; --good: #3ddc84; --bad: #ff3b30;
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); overflow: hidden; }
+  button { font-family: inherit; }
+  [hidden] { display: none !important; }
+
+  /* Ambiance : vignette sombre, battement rouge dans les dernières secondes */
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 3000;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.78) 100%); }
+  body.danger #vignette { animation: hc-danger .55s ease-in-out infinite alternate; }
+  @keyframes hc-danger { from { box-shadow: inset 0 0 70px 6px rgba(255,30,0,.15); } to { box-shadow: inset 0 0 130px 24px rgba(255,30,0,.5); } }
+
+  /* Écrans plein écran : avertissement, menu, fin */
+  .screen { position: fixed; inset: 0; z-index: 2000; overflow: auto; padding: max(18px, env(safe-area-inset-top)) 16px 28px;
+    background: radial-gradient(ellipse at 50% 0%, #2a0d07 0%, #0b0706 55%, #050505 100%); }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: clamp(2rem, 6vw, 3.6rem); font-weight: 800; margin: .2em 0 .1em; letter-spacing: .02em; }
+  .flame { font-style: italic; background: linear-gradient(100deg,#ff2d00,#ff7a00 30%,#ffd23a 50%,#ff7a00 70%,#ff2d00); background-size: 220% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 6px rgba(255,80,0,.7)); animation: hc-fire 2.2s ease-in-out infinite alternate; }
+  @keyframes hc-fire { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+  .lead { color: var(--dim); max-width: 60ch; line-height: 1.5; }
+
+  #gate { display: grid; place-items: center; text-align: center; }
+  #gate .box { max-width: 640px; border: 1px solid #5b1a10; background: rgba(20,6,4,.8); border-radius: 18px; padding: 1.6rem 1.4rem;
+    box-shadow: 0 0 60px rgba(255,40,0,.18), inset 0 0 40px rgba(0,0,0,.6); }
+  #gate .skull { font-size: 3rem; animation: hc-shake 3.4s steps(1,end) infinite; display: inline-block; }
+  @keyframes hc-shake { 0%,92%,100% { transform: none; } 93% { transform: translateX(-2px) rotate(-2deg); } 95% { transform: translateX(2px) rotate(2deg); } 97% { transform: translateX(-1px); } }
+  #gate ul { text-align: left; margin: 1rem auto; padding-left: 1.2rem; line-height: 1.6; color: #d8cfc4; }
+  #gate li::marker { color: var(--fire); }
+  .btn { display: inline-block; border: 0; border-radius: 12px; padding: .8rem 1.3rem; font-weight: 800; font-size: 1rem; cursor: pointer; text-decoration: none; text-align: center;
+    background: linear-gradient(180deg, #ff6a2a, #d92a0a); color: #fff; box-shadow: 0 6px 24px rgba(255,60,0,.35); }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.ghost { background: transparent; border: 1px solid #4a3a35; color: var(--text); box-shadow: none; font-weight: 600; }
+  .btn:disabled { background: #2b2b2b; color: #777; box-shadow: none; cursor: not-allowed; }
+  .btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+  #gate .row { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+
+  /* Menu */
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin: 1.2rem 0; }
+  .card { background: linear-gradient(180deg, #170d0a, #0e0c0c); border: 1px solid #3a1d15; border-radius: 16px; padding: 1.1rem; display: flex; flex-direction: column; gap: .5rem; }
+  .card h3 { margin: 0; font-size: 1.25rem; }
+  .card .num { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--fire); font-weight: 800; }
+  .card p { margin: 0; color: #c9bfb3; font-size: .95rem; line-height: 1.45; }
+  .card .reward { color: var(--dim); font-size: .85rem; }
+  .card .state { margin-top: auto; font-size: .85rem; color: var(--dim); }
+  .card.won { border-color: #7a4a10; box-shadow: 0 0 30px rgba(255,150,0,.18); }
+  .card.won .state { color: var(--amber); font-weight: 800; }
+  .card.locked { opacity: .6; }
+  .cosmic-card { border: 1px solid #3a2a6a; background: linear-gradient(180deg, #120d22, #0b0a12); border-radius: 16px; padding: 1.1rem; }
+  .cosmic-card .dots { display: flex; gap: .4rem; margin: .5rem 0; }
+  .cosmic-card .dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #4b3d86; }
+  .cosmic-card .dot.on { background: #8e7cff; box-shadow: 0 0 10px #8e7cff; }
+  .note { color: var(--dim); font-size: .9rem; margin: .4rem 0; }
+  .note a { color: var(--amber); }
+  .hc-title.big { font-size: 1.6em; margin-left: 0; }
+
+  /* Jeu */
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #05090b; overflow: hidden; }
+  #photo { width: 100%; height: 100%; object-fit: contain; }
+  #stage.zoomed #photo { object-fit: cover; }
+  #photo.hide { visibility: hidden; }
+  #blank { position: absolute; inset: 0; display: none; place-items: center; color: #5b1a10; font-size: clamp(1.2rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: .3em; text-align: center; background: #000; }
+  #stage.blank #blank { display: grid; }
+  #hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 8px; z-index: 600; pointer-events: none; flex-wrap: wrap; }
+  .pill { background: rgba(10,6,5,.86); border: 1px solid #3a1d15; backdrop-filter: blur(6px); border-radius: 999px; padding: .42rem .9rem; font-weight: 700; font-size: .92rem; pointer-events: auto; }
+  .pill.need { color: var(--amber); }
+  .pill.time { min-width: 4.3rem; text-align: center; font-variant-numeric: tabular-nums; }
+  #quit { color: var(--text); cursor: pointer; }
+  #bar { position: fixed; left: 0; top: 0; height: 5px; width: 100%; background: linear-gradient(90deg, #ff2d00, #ffb02e); transform-origin: left; z-index: 650; box-shadow: 0 0 12px rgba(255,80,0,.8); }
+  #mapwrap { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: min(340px, 46vw); height: min(240px, 32vh);
+    background: #0e1114; border: 1px solid #5b1a10; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.7);
+    display: flex; flex-direction: column; transition: width .2s ease, height .2s ease; z-index: 700; }
+  #mapwrap.open, #mapwrap:hover { width: min(880px, calc(100vw - 24px)); height: min(620px, calc(100vh - 90px)); }
+  #map { flex: 1; min-height: 0; }
+  #guess { border: 0; padding: .85rem; font: 800 1rem var(--font); background: linear-gradient(180deg,#ff6a2a,#d92a0a); color: #fff; cursor: pointer; }
+  #guess:disabled { background: #2b2b2b; color: #777; cursor: not-allowed; }
+  #guess.auto { display: none; }
+  @media (hover: none) { #mapwrap:hover:not(.open) { width: min(340px, 46vw); height: min(240px, 32vh); } }
+  #res { position: fixed; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 24px)); z-index: 710; display: none;
+    background: rgba(10,6,5,.92); border: 1px solid #3a1d15; border-radius: 14px; padding: .9rem 1rem; }
+  #res h2 { margin: 0 0 .2rem; font-size: 1.25rem; }
+  #res p { margin: 0 0 .6rem; color: #c9bfb3; font-size: .95rem; }
+  #res.ok h2 { color: var(--good); }
+  #res.ko h2 { color: var(--bad); }
+  #res .btn { padding: .55rem 1rem; }
+
+  #over { display: none; place-items: center; background: rgba(5,0,0,.86); }
+  #over.on { display: grid; }
+  #over .box { max-width: 560px; text-align: center; padding: 1.6rem 1.4rem; border-radius: 18px; background: #0d0807; border: 1px solid #5b1a10; box-shadow: 0 0 80px rgba(255,30,0,.25); }
+  #over.win .box { border-color: #8a5a10; box-shadow: 0 0 90px rgba(255,160,0,.35); }
+  #over.cosmic .box { border-color: #5a47c9; box-shadow: 0 0 100px rgba(120,100,255,.45); }
+  #over h2 { margin: 0 0 .4rem; font-size: clamp(1.8rem, 6vw, 2.8rem); letter-spacing: .04em; }
+  #over.lose h2 { color: var(--bad); }
+  #over p { color: #c9bfb3; line-height: 1.5; }
+  #over .row { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+
+  #sound { position: fixed; z-index: 3100; right: 12px; top: max(12px, env(safe-area-inset-top)); }
+  body.ingame #sound { top: auto; right: auto; left: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px); }
+  #sound button { background: rgba(10,6,5,.86); border: 1px solid #3a1d15; color: var(--text); border-radius: 999px; padding: .4rem .8rem; cursor: pointer; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .flame, #gate .skull, body.danger #vignette { animation: none; } }
+</style>
+</head>
+<body>
+
+<div id="vignette"></div>
+<div id="sound" hidden><button id="mute" type="button" aria-pressed="false">🔊 Son</button></div>
+
+<!-- 1. Avertissement -->
+<section id="gate" class="screen" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="box">
+    <div class="skull" aria-hidden="true">💀</div>
+    <h1 id="gateTitle" class="flame">Zone Hardcore</h1>
+    <p class="lead" style="margin:0 auto">Ces défis ne sont pas faits pour être gagnés. Presque personne n’y arrivera.</p>
+    <ul>
+      <li>Un seul point sous le seuil et la tentative est perdue. Il faut tout recommencer.</li>
+      <li>Les seuils sont de l’ordre de <strong>2 à 5 mètres</strong> près : un clic de travers suffit à échouer.</li>
+      <li><strong>Son :</strong> ambiance sonore angoissante, avec des battements graves. Baisse le volume si besoin, le bouton « Son » coupe tout.</li>
+      <li><strong>Lumière :</strong> l’écran pulse en rouge dans les dernières secondes. À éviter en cas de sensibilité aux effets lumineux.</li>
+      <li>Pour garder un titre, connecte-toi avec ton compte Wikimaster. Sans compte, tu t’entraînes sans rien gagner.</li>
+    </ul>
+    <div class="row">
+      <button class="btn" id="enter" type="button">Je descends</button>
+      <a class="btn ghost" href="index.html">Reculer</a>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Menu des défis -->
+<section id="menu" class="screen" hidden>
+  <div class="wrap">
+    <div class="topbar"><a class="btn ghost" href="index.html">← Accueil</a><span class="note" id="who"></span></div>
+    <h1 class="flame">Les 5 défis</h1>
+    <p class="lead">Réussis un défi pour gagner un titre en flammes à côté de ton pseudo, dans tous les classements. Réussis les cinq pour devenir un être à part.</p>
+    <p class="note" id="loginNote" hidden></p>
+    <p class="note" id="photoNote"></p>
+    <div class="grid" id="cards"></div>
+    <div class="cosmic-card" id="cosmic">
+      <div class="num" style="color:#8e7cff;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800">Titre ultime</div>
+      <h3 style="margin:.2rem 0"><span class="hc-title cosmic big">✦ Obédient Créateur de la Matière Cosmique et de CSguessr</span></h3>
+      <div class="dots" id="dots"></div>
+      <p class="note" id="cosmicState"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Jeu -->
+<div id="stage"><img id="photo" alt="Photo du campus" class="hide"><div id="blank">OÙ ÉTAIT-CE ?</div></div>
+<div id="bar" hidden></div>
+<div id="hud" hidden>
+  <div class="pill" id="hName"></div>
+  <div class="pill" id="hRound"></div>
+  <div class="pill need" id="hNeed"></div>
+  <div class="pill time" id="hTime"></div>
+  <button class="pill" id="quit" type="button">Abandonner</button>
+</div>
+<div id="mapwrap" hidden>
+  <div id="map"></div>
+  <button id="guess" type="button" disabled>Valider</button>
+</div>
+<div id="res" role="status" aria-live="polite"><h2 id="resT"></h2><p id="resP"></p><button class="btn" id="next" type="button" hidden>Suite</button></div>
+
+<!-- 4. Fin de tentative -->
+<section id="over" class="screen" role="dialog" aria-modal="true">
+  <div class="box">
+    <h2 id="overT"></h2>
+    <div id="overBadge"></div>
+    <p id="overP"></p>
+    <div class="row">
+      <button class="btn" id="retry" type="button">Rejouer</button>
+      <button class="btn ghost" id="toMenu" type="button">Menu des défis</button>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="photos.js"></script>
+<script src="hardcore-core.js"></script>
+<script src="titles.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const H = Hardcore;
+const CENTER = [48.7099, 2.1693], START_ZOOM = 16;
+const WIKI_URL = "https://lucasjgou.github.io/WikiCS/";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ============ Ambiance sonore (WebAudio, aucun fichier : rien à télécharger, aucun droit d'auteur) ============ */
+const Ambience = (() => {
+  let ctx = null, master = null, on = false, muted = false, beatT = null, period = 1300;
+  try { muted = localStorage.getItem("hc_muted") === "1"; } catch {}
+  function osc(type, f, g, dest) { const o = ctx.createOscillator(), gn = ctx.createGain(); o.type = type; o.frequency.value = f; gn.gain.value = g; o.connect(gn).connect(dest); o.start(); return o; }
+  function start() {
+    if (on) { if (ctx.state === "suspended") ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { ctx = new AC(); } catch { return; }
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(ctx.destination);
+    // Grondement grave, filtre qui respire lentement
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 150; lp.Q.value = 5; lp.connect(master);
+    osc("sawtooth", 41.2, 0.15, lp); osc("sawtooth", 43.1, 0.13, lp); osc("triangle", 82.4, 0.07, lp);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 60; lfo.connect(lg).connect(lp.frequency); lfo.start();
+    // Murmure dissonant (seconde mineure), très faible, qui tremble
+    const tw = ctx.createGain(); tw.gain.value = 0.02; tw.connect(master);
+    osc("sine", 466.2, 0.5, tw); osc("sine", 493.9, 0.5, tw);
+    const trem = ctx.createOscillator(), tg = ctx.createGain(); trem.frequency.value = 0.23; tg.gain.value = 0.018; trem.connect(tg).connect(tw.gain); trem.start();
+    // Souffle de vent
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const ns = ctx.createBufferSource(); ns.buffer = buf; ns.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 420; bp.Q.value = 0.8;
+    const ng = ctx.createGain(); ng.gain.value = 0.05; ns.connect(bp).connect(ng).connect(master); ns.start();
+    on = true; beat();
+  }
+  function thump(t, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine";
+    o.frequency.setValueAtTime(72, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.15);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g).connect(master); o.start(t); o.stop(t + 0.26);
+  }
+  function beat() { if (!on) return; const t = ctx.currentTime + 0.02; thump(t, 0.9); thump(t + 0.23, 0.55); beatT = setTimeout(beat, period); }
+  function stinger(kind) {   // coup bref : échec (grave, qui chute) ou réussite (montée)
+    if (!on) return; const t = ctx.currentTime + 0.01;
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = kind === "win" ? "triangle" : "sawtooth";
+    if (kind === "win") { o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(660, t + 0.7); }
+    else { o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.9); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === "win" ? 0.25 : 0.5, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    o.connect(g).connect(master); o.start(t); o.stop(t + 1.2);
+  }
+  return {
+    start,
+    // 0 : calme (menu), 1 : en jeu, 2 : dernières secondes
+    tension(level) { period = [1300, 850, 500][level] || 1300; },
+    stinger,
+    get muted() { return muted; },
+    toggle() { muted = !muted; try { localStorage.setItem("hc_muted", muted ? "1" : "0"); } catch {} if (master) master.gain.setTargetAtTime(muted ? 0 : 0.5, ctx.currentTime, 0.05); return muted; },
+  };
+})();
+function paintMute() { const b = $("mute"); b.textContent = Ambience.muted ? "🔇 Son coupé" : "🔊 Son"; b.setAttribute("aria-pressed", String(Ambience.muted)); }
+$("mute").addEventListener("click", () => { Ambience.toggle(); paintMute(); });
+
+/* ============ Photos : les 6 locales + celles validées dans Supabase (comme jeu.html) ============ */
+const PHOTOS = COORDS.map(([lat, lng], i) => ({ file: "photos/photo_" + (i + 1) + ".jpg", lat, lng }));
+let photosReady = false;
+async function loadRemotePhotos() {
+  if (typeof SUPABASE_URL !== "string" || typeof SUPABASE_KEY !== "string" || SUPABASE_URL.includes("VOTRE-PROJET") || SUPABASE_KEY.includes("VOTRE_CLE")) return;
+  const root = SUPABASE_URL.replace(/\/$/, "");
+  try {
+    const r = await fetch(root + "/rest/v1/photos?select=lat,lng,path&approved=eq.true", {
+      headers: { apikey: SUPABASE_KEY, ...(SUPABASE_KEY.startsWith("eyJ") ? { Authorization: "Bearer " + SUPABASE_KEY } : {}) }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return;
+    (await r.json()).forEach((p) => PHOTOS.push({ file: root + "/storage/v1/object/public/photos/" + p.path, lat: p.lat, lng: p.lng }));
+  } catch {}
+}
+
+const cache = new Map();   // photo → promesse de chargement (true / false)
+function preload(file) {
+  if (!cache.has(file)) cache.set(file, new Promise((res) => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}).then(() => res(true)) : res(true)); im.onerror = () => res(false); im.src = file; }));
+  return cache.get(file);
+}
+
+/* ============ Carte ============ */
+const ign = L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}", { maxNativeZoom: 19, maxZoom: 20, attribution: "© IGN / Géoplateforme" });
+const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri" });
+const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+const map = L.map("map", { center: CENTER, zoom: START_ZOOM, layers: [ign], zoomControl: true });
+L.control.layers({ "Satellite IGN": ign, "Satellite Esri": sat, "OpenStreetMap": osm }, null, { position: "topright" }).addTo(map);
+
+// Défi 3 : zoom impossible (molette, double-clic, pincement, boîte, clavier, boutons +/-) ; la carte reste déplaçable.
+function configureMap(d) {
+  const zc = map.zoomControl.getContainer(), hs = ["scrollWheelZoom", "doubleClickZoom", "touchZoom", "boxZoom", "keyboard"];
+  if (d.noZoom) {
+    map.setMinZoom(H.FIXED_MAP_ZOOM); map.setMaxZoom(H.FIXED_MAP_ZOOM);
+    hs.forEach((h) => map[h].disable()); zc.style.display = "none";
+  } else {
+    map.setMinZoom(1); map.setMaxZoom(20);
+    hs.forEach((h) => map[h].enable()); zc.style.display = "";
+  }
+}
+
+/* ============ État de la partie ============ */
+let defi = null, run = null, runId = null, practice = true;
+let guess = null, locked = true, guessMarker = null, trueMarker = null, line = null;
+let roundTok = 0, raf = 0, wonIds = [];
+const REVEAL_MS = { d1: 700, d2: 0, d3: 1400, d4: 1400, d5: 1400 };   // 0 : on attend le clic sur « Suite »
+
+map.on("click", (e) => {
+  if (locked || !run) return;
+  guess = e.latlng;
+  if (guessMarker) guessMarker.setLatLng(guess);
+  else guessMarker = L.circleMarker(guess, { radius: 7, color: "#fff", weight: 2, fillColor: "#ff4a1c", fillOpacity: 1 }).addTo(map);
+  $("guess").disabled = false;
+});
+const resize = () => setTimeout(() => map.invalidateSize(), 230);
+$("mapwrap").addEventListener("mouseenter", resize); $("mapwrap").addEventListener("mouseleave", resize);
+
+function show(name) {   // gate | menu | game
+  $("gate").hidden = name !== "gate"; $("menu").hidden = name !== "menu";
+  const g = name === "game";
+  ["hud", "mapwrap", "bar"].forEach((id) => ($(id).hidden = !g));
+  document.body.classList.toggle("ingame", g);
+  $("sound").hidden = name === "gate";
+  $("stage").style.visibility = g ? "visible" : "hidden";
+  if (g) resize();
+}
+
+/* ---------- Une manche ---------- */
+async function ensurePhoto(i) {
+  let ok = await preload(run.photos[i].file);
+  if (ok) return run.photos[i];
+  // Photo qui ne charge pas : on la remplace par une autre, pas encore utilisée dans cette tentative
+  const used = new Set(run.photos.map((p) => p.file));
+  const spare = PHOTOS.filter((p) => !used.has(p.file));
+  for (const p of spare.sort(() => Math.random() - 0.5)) {
+    if (await preload(p.file)) {
+      const swap = (idx) => { run.photos[idx] = { ...p, ...(run.photos[idx].zoom ? { zoom: run.photos[idx].zoom } : {}) }; };
+      if (defi.same) run.photos.forEach((_, k) => swap(k)); else swap(i);
+      return run.photos[i];
+    }
+  }
+  return null;
+}
+
+function paintHud() {
+  $("hName").textContent = defi.name;
+  $("hRound").textContent = "Manche " + (run.round + 1) + " / " + run.photos.length;
+  $("hNeed").textContent = "≥ " + defi.min + " pts" + (practice ? " · entraînement" : "");
+  $("guess").classList.toggle("auto", !!defi.auto);
+  $("guess").textContent = "Valider";
+}
+
+async function showRound() {
+  const tok = ++roundTok;
+  cancelAnimationFrame(raf); document.body.classList.remove("danger"); Ambience.tension(1);
+  locked = true; guess = null;
+  [guessMarker, trueMarker, line].forEach((l) => l && map.removeLayer(l)); guessMarker = trueMarker = line = null;
+  $("res").style.display = "none"; $("guess").disabled = true;
+  $("mapwrap").classList.remove("open");
+  paintHud();
+  $("photo").classList.add("hide"); $("stage").classList.remove("blank");
+  const p = await ensurePhoto(run.round);
+  if (tok !== roundTok) return;
+  if (!p) { endAttempt("error"); return; }
+  const next = run.photos[run.round + 1]; if (next) preload(next.file);   // la suivante charge pendant celle-ci
+  map.setView(CENTER, defi.noZoom ? H.FIXED_MAP_ZOOM : START_ZOOM, { animate: false });
+  const img = $("photo");
+  img.style.transform = ""; $("stage").classList.remove("zoomed");
+  img.src = p.file;
+  if (p.zoom) { $("stage").classList.add("zoomed"); img.style.transformOrigin = (p.zoom.x * 100).toFixed(1) + "% " + (p.zoom.y * 100).toFixed(1) + "%"; img.style.transform = "scale(" + p.zoom.scale + ")"; }
+  try { await img.decode(); } catch {}
+  if (tok !== roundTok) return;
+  img.classList.remove("hide");
+  if (defi.flashMs) {   // défi 5 : la photo n'apparaît qu'une fraction de seconde
+    await sleep(defi.flashMs);
+    if (tok !== roundTok) return;
+    img.classList.add("hide"); $("stage").classList.add("blank");
+  }
+  locked = false; startTimer(defi.seconds, tok);
+}
+
+function startTimer(sec, tok) {
+  const end = performance.now() + sec * 1000, bar = $("bar");
+  bar.hidden = false;
+  const tick = () => {
+    if (tok !== roundTok || locked) return;
+    const left = end - performance.now();
+    bar.style.transform = "scaleX(" + Math.max(0, left / (sec * 1000)) + ")";
+    $("hTime").textContent = (Math.max(0, left) / 1000).toFixed(1) + " s";
+    const urgent = left < 2000;
+    document.body.classList.toggle("danger", urgent); Ambience.tension(urgent ? 2 : 1);
+    if (left <= 0) { submit(); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function submit() {
+  if (locked || !run || run.status !== "playing") return;
+  locked = true; cancelAnimationFrame(raf); document.body.classList.remove("danger");
+  const target = run.current();
+  const r = run.submit(guess ? { lat: guess.lat, lng: guess.lng } : null);
+  trueMarker = L.circleMarker([target.lat, target.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#3ddc84", fillOpacity: 1 }).addTo(map);
+  if (guess) line = L.polyline([guess, [target.lat, target.lng]], { color: "#ff3b30", weight: 3, dashArray: "6 8" }).addTo(map);
+  // On montre la vraie photo, entière, pour apprendre de l'erreur
+  $("photo").classList.remove("hide"); $("stage").classList.remove("blank"); $("stage").classList.remove("zoomed"); $("photo").style.transform = "";
+  $("mapwrap").classList.add("open");
+  setTimeout(() => { map.invalidateSize(); if (defi.noZoom || !guess) map.setView([target.lat, target.lng], defi.noZoom ? H.FIXED_MAP_ZOOM : 18, { animate: false }); else map.fitBounds(L.latLngBounds([guess, [target.lat, target.lng]]), { padding: [50, 50], maxZoom: 20 }); }, 240);
+  const need = H.reachM(defi.min);
+  const res = $("res"); res.style.display = "block"; res.className = r.ok ? "ok" : "ko";
+  $("resT").textContent = r.ok ? r.pts + " pts" : (guess ? "Raté : " + r.pts + " pts" : "Temps écoulé");
+  $("resP").textContent = guess ? (Math.round(r.d * 10) / 10) + " m de la cible. Il fallait " + defi.min + " pts, soit " + (Math.round(need * 10) / 10) + " m ou moins." : "Aucun point placé : 0 point.";
+  $("next").hidden = true;
+  if (!r.ok) { setTimeout(() => endAttempt("lose", r), 1700); return; }
+  if (r.finished) { setTimeout(() => endAttempt("win", r), 900); return; }
+  const ms = REVEAL_MS[defi.id];
+  if (ms > 0) setTimeout(showRound, ms);
+  else { $("next").hidden = false; $("next").focus(); }
+}
+$("guess").addEventListener("click", () => { if (guess) submit(); });
+$("next").addEventListener("click", () => { $("next").hidden = true; showRound(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !locked && guess && !defi.auto) submit(); });
+$("quit").addEventListener("click", () => { roundTok++; cancelAnimationFrame(raf); document.body.classList.remove("danger"); toMenu(); });
+
+/* ---------- Début et fin d'une tentative ---------- */
+async function startServerRun(id) {
+  try { return await HCApi.rpc("hardcore_start", { p_defi: id }); }
+  catch (e) {
+    if (/trop rapproche/.test(e.message)) { await sleep(2100); return await HCApi.rpc("hardcore_start", { p_defi: id }); }
+    throw e;
+  }
+}
+
+async function begin(id) {
+  defi = H.defiById(id);
+  $("over").classList.remove("on", "win", "lose", "cosmic");
+  const av = H.availability(defi, PHOTOS);
+  if (!av.ok) return;
+  run = H.createRun(defi, PHOTOS);
+  configureMap(defi);
+  runId = null; practice = true;
+  show("game"); Ambience.tension(1);
+  $("res").style.display = "none"; $("hTime").textContent = "";
+  if (HCApi.loggedIn()) { try { runId = await startServerRun(id); practice = false; } catch (e) { console.error(e); } }
+  showRound();
+}
+
+async function endAttempt(kind, r) {
+  roundTok++; cancelAnimationFrame(raf); document.body.classList.remove("danger"); Ambience.tension(0);
+  const over = $("over"), badge = $("overBadge"); badge.textContent = "";
+  over.classList.remove("win", "lose", "cosmic"); over.classList.add("on");
+  if (kind === "error") { over.classList.add("lose"); $("overT").textContent = "Photo introuvable"; $("overP").textContent = "Aucune photo n’a pu se charger. Vérifie ta connexion puis rejoue."; return; }
+  if (kind === "lose") {
+    Ambience.stinger("lose"); over.classList.add("lose");
+    $("overT").textContent = "RATÉ";
+    $("overP").textContent = "Manche " + (run.failedAt + 1) + " sur " + run.photos.length + " : " + r.pts + " pts, il en fallait " + defi.min + ". " +
+      (run.failedAt > 0 ? run.failedAt + " manche(s) réussie(s) avant l’échec. " : "") + "Tout est à refaire.";
+    return;
+  }
+  // Victoire
+  Ambience.stinger("win"); over.classList.add("win");
+  $("overT").textContent = "DÉFI RÉUSSI";
+  let res = null;
+  if (runId) { try { res = await HCApi.rpc("hardcore_finish", { p_run: runId, p_points: run.points }); } catch (e) { console.error(e); } }
+  if (res && res.ok) {
+    wonIds = res.won || wonIds;
+    const b = document.createElement("span"); b.className = "hc-title big"; b.textContent = "🔥 " + defi.title; badge.appendChild(b);
+    if (res.cosmic) {
+      over.classList.remove("win"); over.classList.add("cosmic");
+      $("overT").textContent = "TU Y ES ARRIVÉ";
+      const c = document.createElement("div"); c.style.marginTop = ".8rem"; const cb = document.createElement("span"); cb.className = "hc-title cosmic big"; cb.textContent = "✦ " + H.COSMIC.title; c.appendChild(cb); badge.appendChild(c);
+      $("overP").textContent = "Les cinq défis sont tombés. Ce titre s’affiche désormais à côté de ton pseudo.";
+    } else $("overP").textContent = (res.new ? "Nouveau titre gagné : il s’affiche maintenant à côté de ton pseudo. " : "Titre déjà obtenu. ") + (res.won.length) + " défi(s) sur 5.";
+  } else if (practice) $("overP").textContent = "Bravo ! Mais tu n’étais pas connecté, donc aucun titre. Connecte-toi avec ton compte Wikimaster puis recommence.";
+  else $("overP").textContent = "Réussi, mais la base n’a pas pu valider le titre (" + (res ? "tentative refusée" : "connexion impossible") + "). Réessaie.";
+}
+$("retry").addEventListener("click", () => begin(defi.id));
+$("toMenu").addEventListener("click", () => toMenu());
+
+/* ============ Menu ============ */
+async function refreshWon() {
+  if (!HCApi.loggedIn()) { wonIds = []; return; }
+  try { wonIds = (await HCApi.rpc("my_hardcore")) || []; } catch { wonIds = []; }
+}
+function drawMenu() {
+  const grid = $("cards"); grid.textContent = "";
+  H.DEFIS.forEach((d, i) => {
+    const av = H.availability(d, PHOTOS), won = wonIds.includes(d.id);
+    const c = document.createElement("article"); c.className = "card" + (won ? " won" : "") + (av.ok ? "" : " locked");
+    const num = document.createElement("div"); num.className = "num"; num.textContent = "Défi " + (i + 1);
+    const h = document.createElement("h3"); h.textContent = d.name;
+    const p = document.createElement("p"); p.textContent = d.rule;
+    const rw = document.createElement("div"); rw.className = "reward"; rw.append("Titre à gagner : ");
+    const tb = document.createElement("span"); tb.className = "hc-title"; tb.style.marginLeft = "0"; tb.textContent = "🔥 " + d.title; rw.appendChild(tb);
+    const st = document.createElement("div"); st.className = "state";
+    st.textContent = won ? "✓ Réussi" : av.ok ? "Jamais réussi" : "Verrouillé : " + av.have + " / " + av.need + " photos dans la base";
+    const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = won ? "Rejouer" : "Affronter"; b.disabled = !av.ok;
+    b.addEventListener("click", () => begin(d.id));
+    c.append(num, h, p, rw, st, b); grid.appendChild(c);
+  });
+  const n = H.DEFIS.filter((d) => wonIds.includes(d.id)).length;
+  $("dots").textContent = ""; for (let i = 0; i < 5; i++) { const s = document.createElement("span"); s.className = "dot" + (i < n ? " on" : ""); $("dots").appendChild(s); }
+  $("cosmicState").textContent = n === 5 ? "Titre obtenu." : n + " / 5 défis réussis.";
+  const ln = $("loginNote");
+  if (!HCApi.configured) { ln.hidden = false; ln.textContent = "Base non configurée : mode entraînement uniquement."; }
+  else if (!HCApi.loggedIn()) { ln.hidden = false; ln.textContent = ""; ln.append("Tu n’es pas connecté : tu peux t’entraîner, mais aucun titre ne sera gagné. Connecte-toi avec ton compte Wikimaster sur "); const a = document.createElement("a"); a.href = WIKI_URL; a.textContent = "WikiCS"; ln.append(a, ", puis reviens ici."); }
+  else ln.hidden = true;
+  const have = H.availability(H.DEFIS[0], PHOTOS);
+  $("photoNote").textContent = PHOTOS.length ? "Photos disponibles : " + have.have + "." + (have.ok ? "" : " Il en faut 50 pour ouvrir le défi 1 : ajoute des photos, ou fais valider celles en attente.") : "Aucune photo disponible pour l’instant.";
+}
+async function toMenu() {
+  $("over").classList.remove("on", "win", "lose", "cosmic");
+  Ambience.tension(0); show("menu");
+  await refreshWon(); drawMenu();
+}
+
+$("enter").addEventListener("click", async () => {
+  Ambience.start(); paintMute(); Ambience.tension(0);   // le clic autorise le son dans le navigateur
+  await toMenu();
+});
+paintMute();
+Promise.all([loadRemotePhotos()]).then(() => { photosReady = true; if (!$("menu").hidden) drawMenu(); });
+show("gate");
+</script>
+</body>
+</html>

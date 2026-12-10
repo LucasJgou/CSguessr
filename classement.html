@@ -85,6 +85,8 @@
 <script src="i18n.js"></script>
 <script src="credits.js"></script>
 <script src="icons.js"></script>
+<script src="hardcore-core.js"></script>
+<script src="titles.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const STEP = 50;
@@ -102,6 +104,7 @@ function row(r, i) {
   if (me && r.pseudo.trim().toLowerCase() === me) li.classList.add("me");
   const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = ordinal(i + 1);
   const who = document.createElement("span"); who.className = "who"; who.textContent = r.pseudo;
+  HCTitles.decorate(who, r.pseudo);   // titre Hardcore éventuel, à côté du pseudo
   if (r.created_at) {
     const d = document.createElement("small");
     d.textContent = new Date(r.created_at).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
@@ -187,6 +190,7 @@ setInterval(() => { if (comp) chrome(); }, 30000);
 $("more").addEventListener("click", () => { limit += STEP; load(); });
 document.addEventListener("langchange", () => { chrome(); render(); loadPrev(); });
 chrome(); load(); loadPrev();
+HCTitles.load().then(() => { render(); if (comp) loadPrev(); });   // les titres arrivent après : on redessine
 </script>
 </body>
 </html>

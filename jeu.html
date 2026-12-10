@@ -400,6 +400,8 @@
 <script src="history.js"></script>
 <script src="quests.js"></script>
 <script src="icons.js"></script>
+<script src="hardcore-core.js"></script>
+<script src="titles.js"></script>
 <script src="photos.js"></script>
 <script>
 /* ============ À MODIFIER ============ */
@@ -692,7 +694,7 @@ function renderScores(ol, rows) {
   rows.forEach((r, i) => {
     const li = document.createElement("li");
     const pos = document.createElement("span"); pos.className = "pos"; pos.textContent = i + 1;
-    const who = document.createElement("span"); who.className = "who"; who.textContent = r.pseudo;
+    const who = document.createElement("span"); who.className = "who"; who.textContent = r.pseudo; HCTitles.decorate(who, r.pseudo);
     const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = r.score;
     li.append(pos, who, pts); ol.appendChild(li);
   });
@@ -769,6 +771,7 @@ $("replay").addEventListener("click", () => {
 document.addEventListener("langchange", () => { renderTexts(); refreshBoard(); });
 
 refreshBoard();
+HCTitles.load().then(refreshBoard);   // titres Hardcore à côté des pseudos
 
 // Photos proposées par les élèves et validées (approved = true) dans Supabase
 async function loadRemotePhotos() {
