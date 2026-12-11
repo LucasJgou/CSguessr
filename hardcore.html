@@ -81,6 +81,8 @@
   #photo.hide { visibility: hidden; }
   #blank { position: absolute; inset: 0; display: none; place-items: center; color: #5b1a10; font-size: clamp(1.2rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: .3em; text-align: center; background: #000; }
   #stage.blank #blank { display: grid; }
+  #mask { position: absolute; inset: 0; width: 100%; height: 100%; display: none; image-rendering: pixelated; }
+  #stage.masked #mask { display: block; }
   #hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 8px; z-index: 600; pointer-events: none; flex-wrap: wrap; }
   .pill { background: rgba(10,6,5,.86); border: 1px solid #3a1d15; backdrop-filter: blur(6px); border-radius: 999px; padding: .42rem .9rem; font-weight: 700; font-size: .92rem; pointer-events: auto; }
   .pill.need { color: var(--amber); }
@@ -133,7 +135,7 @@
     <p class="lead" style="margin:0 auto">Ces défis ne sont pas faits pour être gagnés. Presque personne n’y arrivera.</p>
     <ul>
       <li>Un seul point sous le seuil et la tentative est perdue. Il faut tout recommencer.</li>
-      <li>Les seuils sont de l’ordre de <strong>2 à 5 mètres</strong> près : un clic de travers suffit à échouer.</li>
+      <li>Les seuils vont de <strong>2 mètres à 1 centimètre</strong> près : un clic de travers suffit à échouer.</li>
       <li><strong>Son :</strong> ambiance sonore angoissante, avec des battements graves. Baisse le volume si besoin, le bouton « Son » coupe tout.</li>
       <li><strong>Lumière :</strong> l’écran pulse en rouge dans les dernières secondes. À éviter en cas de sensibilité aux effets lumineux.</li>
       <li>Pour garder un titre, connecte-toi avec ton compte Wikimaster. Sans compte, tu t’entraînes sans rien gagner.</li>
@@ -164,7 +166,7 @@
 </section>
 
 <!-- 3. Jeu -->
-<div id="stage"><img id="photo" alt="Photo du campus" class="hide"><div id="blank">OÙ ÉTAIT-CE ?</div></div>
+<div id="stage"><img id="photo" alt="Photo du campus" class="hide"><div id="blank">OÙ ÉTAIT-CE ?</div><canvas id="mask" width="96" height="54"></canvas></div>
 <div id="bar" hidden></div>
 <div id="hud" hidden>
   <div class="pill" id="hName"></div>
@@ -288,11 +290,15 @@ L.control.layers({ "Satellite IGN": ign, "Satellite Esri": sat, "OpenStreetMap":
 // Défi 3 : zoom impossible (molette, double-clic, pincement, boîte, clavier, boutons +/-) ; la carte reste déplaçable.
 function configureMap(d) {
   const zc = map.zoomControl.getContainer(), hs = ["scrollWheelZoom", "doubleClickZoom", "touchZoom", "boxZoom", "keyboard"];
+  // Défi 2 : zoom jusqu'à 24 (pixel ≈ 0,6 cm) pour que 5000 pile soit atteignable. Les tuiles sont alors agrandies (floues), mais le clic reste précis.
+  const mz = d.maxZoom || 20;
+  ign.options.maxZoom = mz; sat.options.maxZoom = osm.options.maxZoom = d.maxZoom ? mz : 19;
+  [ign, sat, osm].forEach((l) => { l.options.maxNativeZoom = 19; if (map.hasLayer(l)) l.redraw(); });
   if (d.noZoom) {
     map.setMinZoom(H.FIXED_MAP_ZOOM); map.setMaxZoom(H.FIXED_MAP_ZOOM);
     hs.forEach((h) => map[h].disable()); zc.style.display = "none";
   } else {
-    map.setMinZoom(1); map.setMaxZoom(20);
+    map.setMinZoom(1); map.setMaxZoom(mz);
     hs.forEach((h) => map[h].enable()); zc.style.display = "";
   }
 }
@@ -323,6 +329,8 @@ function show(name) {   // gate | menu | game
   if (g) resize();
 }
 
+const fmtM = (m) => (m < 1 ? (m * 100).toFixed(m < 0.1 ? 1 : 0) + " cm" : (Math.round(m * 10) / 10) + " m");
+
 /* ---------- Une manche ---------- */
 async function ensurePhoto(i) {
   let ok = await preload(run.photos[i].file);
@@ -343,7 +351,8 @@ async function ensurePhoto(i) {
 function paintHud() {
   $("hName").textContent = defi.name;
   $("hRound").textContent = "Manche " + (run.round + 1) + " / " + run.photos.length;
-  $("hNeed").textContent = "≥ " + defi.min + " pts" + (practice ? " · entraînement" : "");
+  const last = run.round === run.photos.length - 1;
+  $("hNeed").textContent = "≥ " + H.minFor(defi, run.round) + " pts" + (defi.lastMin && last ? " · dernière manche" : "") + (practice ? " · entraînement" : "");
   $("guess").classList.toggle("auto", !!defi.auto);
   $("guess").textContent = "Valider";
 }
@@ -356,7 +365,7 @@ async function showRound() {
   $("res").style.display = "none"; $("guess").disabled = true;
   $("mapwrap").classList.remove("open");
   paintHud();
-  $("photo").classList.add("hide"); $("stage").classList.remove("blank");
+  $("photo").classList.add("hide"); $("stage").classList.remove("blank", "masked");
   const p = await ensurePhoto(run.round);
   if (tok !== roundTok) return;
   if (!p) { endAttempt("error"); return; }
@@ -368,13 +377,31 @@ async function showRound() {
   if (p.zoom) { $("stage").classList.add("zoomed"); img.style.transformOrigin = (p.zoom.x * 100).toFixed(1) + "% " + (p.zoom.y * 100).toFixed(1) + "%"; img.style.transform = "scale(" + p.zoom.scale + ")"; }
   try { await img.decode(); } catch {}
   if (tok !== roundTok) return;
-  img.classList.remove("hide");
   if (defi.flashMs) {   // défi 5 : la photo n'apparaît qu'une fraction de seconde
-    await sleep(defi.flashMs);
+    await flashPhoto(img, defi.flashMs, defi.maskMs || 0, tok);
     if (tok !== roundTok) return;
-    img.classList.add("hide"); $("stage").classList.add("blank");
-  }
+  } else img.classList.remove("hide");
   locked = false; startTimer(defi.seconds, tok);
+}
+
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+function drawMask() {   // brouillage : du bruit en niveaux de gris, qui efface l'image rémanente
+  const cv = $("mask"), c = cv.getContext("2d"), im = c.createImageData(cv.width, cv.height);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() < 0.5 ? Math.random() * 90 : 120 + Math.random() * 135; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  c.putImageData(im, 0, 0);
+}
+// Affiche la photo pendant `ms` millisecondes en comptant les images d'écran (setTimeout dérive de plusieurs images),
+// puis la remplace dans la même image par un brouillage de `maskMs` ms, puis par l'écran noir.
+async function flashPhoto(img, ms, maskMs, tok) {
+  img.classList.remove("hide");
+  const t0 = await frame();                       // l'image est peinte à la fin de cette image d'écran
+  const t1 = await frame(), dt = Math.max(4, Math.min(34, t1 - t0));   // durée d'une image d'écran, mesurée
+  let t = t1;
+  while (t - t0 < ms - dt / 2) { t = await frame(); if (tok !== roundTok) return; }
+  if (maskMs) { drawMask(); $("stage").classList.add("masked"); }
+  img.classList.add("hide");
+  if (maskMs) { await sleep(maskMs); if (tok !== roundTok) return; $("stage").classList.remove("masked"); }
+  $("stage").classList.add("blank");
 }
 
 function startTimer(sec, tok) {
@@ -403,11 +430,11 @@ function submit() {
   // On montre la vraie photo, entière, pour apprendre de l'erreur
   $("photo").classList.remove("hide"); $("stage").classList.remove("blank"); $("stage").classList.remove("zoomed"); $("photo").style.transform = "";
   $("mapwrap").classList.add("open");
-  setTimeout(() => { map.invalidateSize(); if (defi.noZoom || !guess) map.setView([target.lat, target.lng], defi.noZoom ? H.FIXED_MAP_ZOOM : 18, { animate: false }); else map.fitBounds(L.latLngBounds([guess, [target.lat, target.lng]]), { padding: [50, 50], maxZoom: 20 }); }, 240);
-  const need = H.reachM(defi.min);
+  setTimeout(() => { map.invalidateSize(); if (defi.noZoom || !guess) map.setView([target.lat, target.lng], defi.noZoom ? H.FIXED_MAP_ZOOM : 18, { animate: false }); else map.fitBounds(L.latLngBounds([guess, [target.lat, target.lng]]), { padding: [50, 50], maxZoom: defi.maxZoom || 20 }); }, 240);
+  const need = H.reachM(r.need);
   const res = $("res"); res.style.display = "block"; res.className = r.ok ? "ok" : "ko";
   $("resT").textContent = r.ok ? r.pts + " pts" : (guess ? "Raté : " + r.pts + " pts" : "Temps écoulé");
-  $("resP").textContent = guess ? (Math.round(r.d * 10) / 10) + " m de la cible. Il fallait " + defi.min + " pts, soit " + (Math.round(need * 10) / 10) + " m ou moins." : "Aucun point placé : 0 point.";
+  $("resP").textContent = guess ? fmtM(r.d) + " de la cible. Il fallait " + r.need + " pts, soit " + fmtM(need) + " ou moins." : "Aucun point placé : 0 point.";
   $("next").hidden = true;
   if (!r.ok) { setTimeout(() => endAttempt("lose", r), 1700); return; }
   if (r.finished) { setTimeout(() => endAttempt("win", r), 900); return; }
@@ -434,7 +461,10 @@ async function begin(id) {
   $("over").classList.remove("on", "win", "lose", "cosmic");
   const av = H.availability(defi, PHOTOS);
   if (!av.ok) return;
-  run = H.createRun(defi, PHOTOS);
+  let fixed = null;   // défi 2 : on garde la même photo d'une tentative à l'autre jusqu'à la réussite
+  if (defi.sticky) { try { fixed = localStorage.getItem("hc_fixed_" + defi.id); } catch {} }
+  run = H.createRun(defi, PHOTOS, undefined, fixed);
+  if (defi.sticky) { try { localStorage.setItem("hc_fixed_" + defi.id, run.photos[0].file); } catch {} }
   configureMap(defi);
   runId = null; practice = true;
   show("game"); Ambience.tension(1);
@@ -451,11 +481,12 @@ async function endAttempt(kind, r) {
   if (kind === "lose") {
     Ambience.stinger("lose"); over.classList.add("lose");
     $("overT").textContent = "RATÉ";
-    $("overP").textContent = "Manche " + (run.failedAt + 1) + " sur " + run.photos.length + " : " + r.pts + " pts, il en fallait " + defi.min + ". " +
+    $("overP").textContent = "Manche " + (run.failedAt + 1) + " sur " + run.photos.length + " : " + r.pts + " pts, il en fallait " + r.need + ". " +
       (run.failedAt > 0 ? run.failedAt + " manche(s) réussie(s) avant l’échec. " : "") + "Tout est à refaire.";
     return;
   }
   // Victoire
+  if (defi.sticky) { try { localStorage.removeItem("hc_fixed_" + defi.id); } catch {} }   // prochaine fois : une autre photo
   Ambience.stinger("win"); over.classList.add("win");
   $("overT").textContent = "DÉFI RÉUSSI";
   let res = null;

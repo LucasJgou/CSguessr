@@ -2,7 +2,9 @@
 // ce fichier se charge aussi dans Node pour les tests (tests/hardcore.test.js).
 //
 // Les seuils (min) sont des points PAR PHOTO. Barème de jeu.html : 5000 · e^(−d/100), d en mètres :
-//   4990 pts ≈ 0,2 m · 4900 pts ≈ 2 m · 4875 pts ≈ 2,5 m · 4850 pts ≈ 3 m · 4750 pts ≈ 5 m
+//   5000 pts = 1 cm ou moins · 4995 pts ≈ 11 cm · 4900 pts ≈ 2 m · 4875 pts ≈ 2,5 m · 4850 pts ≈ 3 m
+// `lastMin` : seuil de la dernière manche, s'il est différent de `min`. `maxZoom` : zoom maximal de la carte (20 par défaut).
+// `sticky` : la photo ne change pas d'une tentative à l'autre tant que le défi n'est pas réussi.
 // Les mêmes règles (rounds, min, durée minimale) sont recopiées côté base dans hardcore.sql : si tu changes un seuil ici,
 // change-le aussi là-bas, sinon la base refusera le titre.
 (function (root) {
@@ -14,17 +16,18 @@
       rounds: 50, seconds: 4, min: 4900, auto: true, minPhotos: 50, same: false, noZoom: false, zoomPhoto: false, flashMs: 0,
       rule: "50 photos, 4 secondes chacune, les photos défilent toutes seules. 4900 points minimum à chaque photo." },
     { id: "d2", name: "La Boucle Parfaite", title: "Orfèvre de Cendre",
-      rounds: 5, seconds: 30, min: 4990, auto: false, minPhotos: 1, same: true, noZoom: false, zoomPhoto: false, flashMs: 0,
-      rule: "La même photo, 5 fois de suite. 4990 points minimum à chaque tentative (à 20 cm près)." },
+      rounds: 5, seconds: 30, min: 4995, lastMin: 5000, maxZoom: 24, sticky: true,
+      auto: false, minPhotos: 1, same: true, noZoom: false, zoomPhoto: false, flashMs: 0,
+      rule: "La même photo, 5 fois de suite, et elle reste la même d'une tentative à l'autre jusqu'à ta réussite. 4995 points minimum aux 4 premières manches (11 cm près), 5000 pile à la dernière (1 cm près). Zoom de carte jusqu'au niveau 24." },
     { id: "d3", name: "Le Plan Figé", title: "Oracle Sans Zoom",
-      rounds: 10, seconds: 8, min: 4750, auto: false, minPhotos: 10, same: false, noZoom: true, zoomPhoto: false, flashMs: 0,
-      rule: "10 photos, 8 secondes, carte impossible à zoomer. 4750 points minimum à chaque photo." },
+      rounds: 10, seconds: 8, min: 4900, auto: false, minPhotos: 10, same: false, noZoom: true, zoomPhoto: false, flashMs: 0,
+      rule: "10 photos, 8 secondes, carte impossible à zoomer. 4900 points minimum à chaque photo (2 m près)." },
     { id: "d4", name: "La Lentille du Chaos", title: "Œil du Chaos",
       rounds: 10, seconds: 10, min: 4850, auto: false, minPhotos: 10, same: false, noZoom: false, zoomPhoto: true, flashMs: 0,
       rule: "10 photos, 10 secondes. La photo est agrandie au hasard sur un détail. 4850 points minimum à chaque photo." },
     { id: "d5", name: "L'Éclair Noir", title: "Rétine d'Éclair",
-      rounds: 15, seconds: 10, min: 4875, auto: false, minPhotos: 15, same: false, noZoom: false, zoomPhoto: false, flashMs: 500,
-      rule: "15 photos visibles 0,5 seconde seulement, puis 10 secondes pour placer le point. 4875 points minimum à chaque photo." },
+      rounds: 15, seconds: 10, min: 4875, auto: false, minPhotos: 15, same: false, noZoom: false, zoomPhoto: false, flashMs: 150, maskMs: 120,
+      rule: "15 photos visibles 0,15 seconde seulement, effacées par un brouillage, puis 10 secondes pour placer le point. 4875 points minimum à chaque photo." },
   ];
   const COSMIC = {
     id: "cosmic", title: "Obédient Créateur de la Matière Cosmique et de CSguessr", short: "Matière Cosmique",
@@ -34,6 +37,8 @@
   const FIXED_MAP_ZOOM = 17;      // défi 3 : zoom imposé de la carte (≈ 0,8 m par pixel)
 
   const defiById = (id) => DEFIS.find((d) => d.id === id) || null;
+  // Seuil de points de la manche i (0 = première) : la dernière peut être plus exigeante.
+  const minFor = (defi, i) => (defi.lastMin && i === defi.rounds - 1 ? defi.lastMin : defi.min);
 
   function distance(a, b) {   // haversine, en mètres (identique à jeu.html)
     const R = 6371000, r = Math.PI / 180;
@@ -66,20 +71,21 @@
   }
 
   // Photos d'une tentative (une entrée par manche). rnd(n) → entier dans [0, n) : injecté pour les tests.
-  function buildPhotos(defi, pool, rnd) {
+  // `fixed` : photo à reprendre telle quelle (défi à photo persistante), si elle est encore dans la base.
+  function buildPhotos(defi, pool, rnd, fixed) {
     rnd = rnd || randInt;
     const u = unique(pool);
     if (u.length < defi.minPhotos) throw new Error("pas assez de photos : " + u.length + " / " + defi.minPhotos);
     let list;
-    if (defi.same) { const p = u[rnd(u.length)]; list = Array.from({ length: defi.rounds }, () => ({ ...p })); }
+    if (defi.same) { const p = (fixed && u.find((x) => x.file === fixed)) || u[rnd(u.length)]; list = Array.from({ length: defi.rounds }, () => ({ ...p })); }
     else list = shuffle(u, rnd).slice(0, defi.rounds).map((p) => ({ ...p }));
     if (defi.zoomPhoto) list.forEach((p) => { p.zoom = { x: 0.15 + 0.7 * (rnd(1000) / 999), y: 0.15 + 0.7 * (rnd(1000) / 999), scale: ZOOM_SCALE }; });
     return list;
   }
 
   // Une tentative : on enchaîne les manches jusqu'à une réussite totale ou au premier point sous le seuil.
-  function createRun(defi, pool, rnd) {
-    const photos = buildPhotos(defi, pool, rnd);
+  function createRun(defi, pool, rnd, fixed) {
+    const photos = buildPhotos(defi, pool, rnd, fixed);
     const run = { defi, photos, round: 0, points: [], status: "playing", failedAt: null };
     run.current = () => photos[run.round];
     // guess = {lat, lng} ou null (temps écoulé sans point placé : 0 point, donc échec)
@@ -89,12 +95,13 @@
       const d = guess ? distance(guess, target) : null;
       const pts = guess ? pointsFor(d) : 0;
       run.points.push(pts);
-      const ok = pts >= defi.min;
+      const need = minFor(defi, run.round);
+      const ok = pts >= need;
       const last = run.round === photos.length - 1;
       if (!ok) { run.status = "failed"; run.failedAt = run.round; }
       else if (last) run.status = "won";
       else run.round++;
-      return { pts, d, ok, finished: run.status !== "playing", status: run.status };
+      return { pts, d, ok, need, finished: run.status !== "playing", status: run.status };
     };
     return run;
   }
@@ -108,7 +115,7 @@
     return { id: best.id, text: best.title, short: best.title, cosmic: false, count: ids.length };
   }
 
-  const api = { MAX_POINTS, SCALE_M, DEFIS, COSMIC, ZOOM_SCALE, FIXED_MAP_ZOOM, defiById, distance, pointsFor, reachM,
+  const api = { MAX_POINTS, SCALE_M, DEFIS, COSMIC, ZOOM_SCALE, FIXED_MAP_ZOOM, defiById, minFor, distance, pointsFor, reachM,
                 availability, buildPhotos, createRun, bestTitle };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Hardcore = api;
 })(typeof self !== "undefined" ? self : this);

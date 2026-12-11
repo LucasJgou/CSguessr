@@ -60,10 +60,10 @@ Le top 3 du classement compétitif de la semaine passée reçoit des jetons Wiki
 | Défi | Nom | Règle | Seuil par photo | Titre |
 |---|---|---|---|---|
 | 1 | Le Marathon Infernal | 50 photos, 4 s, défilement automatique | 4900 (≈ 2 m) | Forçat du Brasier |
-| 2 | La Boucle Parfaite | la même photo 5 fois, 30 s | 4990 (≈ 20 cm) | Orfèvre de Cendre |
-| 3 | Le Plan Figé | 10 photos, 8 s, carte sans zoom (zoom 17 imposé, déplaçable) | 4750 (≈ 5 m) | Oracle Sans Zoom |
+| 2 | La Boucle Parfaite | la même photo 5 fois, 30 s | 4995 (≈ 11 cm) aux manches 1 à 4, **5000** (≤ 1 cm) à la dernière ; zoom jusqu'à 24 ; même photo tant que le défi n'est pas réussi | Orfèvre de Cendre |
+| 3 | Le Plan Figé | 10 photos, 8 s, carte sans zoom (zoom 17 imposé, déplaçable) | 4900 (≈ 2 m) | Oracle Sans Zoom |
 | 4 | La Lentille du Chaos | 10 photos, 10 s, photo agrandie ×3 au hasard | 4850 (≈ 3 m) | Œil du Chaos |
-| 5 | L'Éclair Noir | 15 photos visibles 0,5 s, puis 10 s pour placer le point | 4875 (≈ 2,5 m) | Rétine d'Éclair |
+| 5 | L'Éclair Noir | 15 photos visibles 0,15 s (puis brouillage), puis 10 s pour placer le point | 4875 (≈ 2,5 m) | Rétine d'Éclair |
 
 Le barème est celui de `jeu.html` : `5000 · e^(−d/100)`. **5000 pile exigerait moins de 1 cm** : aucun défi ne l'exige.
 Le défi 1 est verrouillé tant que la base compte moins de 50 photos différentes.

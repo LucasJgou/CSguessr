@@ -10,13 +10,14 @@ create table if not exists public.hardcore_defis (
   id          text primary key check (id in ('d1','d2','d3','d4','d5')),
   rounds      integer not null check (rounds between 1 and 100),
   min_points  integer not null check (min_points between 1 and 5000),
+  last_min_points integer check (last_min_points between 1 and 5000),   -- seuil de la dernière manche, s'il diffère
   min_seconds integer not null check (min_seconds >= 0)
 );
 -- Mêmes valeurs que hardcore-core.js (rounds, min). min_seconds : durée plausible minimale de la tentative.
 insert into public.hardcore_defis (id, rounds, min_points, min_seconds) values
   ('d1', 50, 4900, 190),   -- 50 photos × 4 s, défilement automatique
-  ('d2',  5, 4990,   5),
-  ('d3', 10, 4750,  15),
+  ('d2',  5, 4995,   5),
+  ('d3', 10, 4900,  15),
   ('d4', 10, 4850,  15),
   ('d5', 15, 4875,  15)
 on conflict (id) do update set rounds = excluded.rounds, min_points = excluded.min_points, min_seconds = excluded.min_seconds;
@@ -75,7 +76,10 @@ begin
   secs := extract(epoch from clock_timestamp() - r.started_at);
   good := n = d.rounds
           and secs >= d.min_seconds
-          and not exists (select 1 from unnest(p_points) x where x is null or x < d.min_points or x > 5000);
+          and not exists (
+            select 1 from unnest(p_points) with ordinality as u(x, i)
+            where x is null or x > 5000
+               or x < case when i = d.rounds and d.last_min_points is not null then d.last_min_points else d.min_points end);
   update public.hardcore_runs set finished_at = clock_timestamp(), ok = good, points = p_points where id = r.id;
   if good then
     insert into public.hardcore_titles (user_id, defi) values (me, r.defi) on conflict do nothing;
@@ -104,3 +108,6 @@ revoke all on function public.hardcore_start(text), public.hardcore_finish(uuid,
 revoke execute on function public.hardcore_start(text), public.hardcore_finish(uuid, integer[]), public.my_hardcore() from anon;
 grant execute on function public.hardcore_start(text), public.hardcore_finish(uuid, integer[]), public.my_hardcore() to authenticated;
 grant execute on function public.hardcore_titles() to anon, authenticated;
+
+-- Défi 2 : 4995 aux manches 1 à 4, 5000 pile à la dernière
+update public.hardcore_defis set last_min_points = 5000 where id = 'd2';
