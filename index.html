@@ -164,7 +164,7 @@
   .top3 li { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .5rem; align-items: baseline; padding: .45rem 0; border-top: 1px solid var(--line); }
   .top3 li:first-child { border-top: 0; }
   .top3 .rk { font-weight: 800; color: var(--signal); font-variant-numeric: tabular-nums; }
-  .top3 .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .top3 .who { min-width: 0; overflow: visible; overflow-wrap: anywhere; font-weight: 600; }   /* visible : le titre Hardcore (halo de flammes) ne doit pas être rogné ; il passe à la ligne si l'écran est étroit */
   .top3 .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
   .top3 .empty { display: block; color: var(--mute); }
   .comp .top3 li { border-top-color: rgba(16, 37, 45, .22); }
@@ -332,6 +332,8 @@
 <script src="history.js"></script>
 <script src="daily.js"></script>
 <script src="icons.js"></script>
+<script src="hardcore-core.js"></script>
+<script src="titles.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -352,7 +354,7 @@
     s.forEach((r, i) => {
       const li = document.createElement("li");
       const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = ordinal(i + 1);
-      const who = document.createElement("span"); who.className = "who"; who.textContent = r.pseudo;   // texte brut
+      const who = document.createElement("span"); who.className = "who"; who.textContent = r.pseudo; HCTitles.decorate(who, r.pseudo);   // texte brut, + titre Hardcore éventuel
       const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = r.score + " " + tr("pts");
       li.append(rk, who, pts);
       ol.appendChild(li);
@@ -380,6 +382,7 @@
   document.addEventListener("langchange", () => { paint("topClassic"); paint("topComp"); paintReset(); });
   paintReset(); setInterval(paintReset, 30000);
   load("topClassic", Scoreboard); load("topComp", CompetitiveBoard);
+  HCTitles.load().then(() => { paint("topClassic"); paint("topComp"); });   // les titres arrivent après : on redessine
 })();
 </script>
 </body>

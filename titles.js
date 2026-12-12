@@ -52,7 +52,7 @@
     -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
     filter:drop-shadow(0 0 3px rgba(255,90,0,.75)) drop-shadow(0 -1px 5px rgba(255,160,0,.55));
     animation:hc-fire 2.2s ease-in-out infinite alternate,hc-flick 1.7s steps(1,end) infinite}
-  .hc-title.cosmic{background:linear-gradient(100deg,#7b5cff 0%,#3de0ff 30%,#ffffff 50%,#ff5ce1 72%,#7b5cff 100%);background-size:240% 100%;
+  .hc-title.cosmic{background:linear-gradient(100deg,#7b5cff 0%,#3de0ff 30%,#ffffff 50%,#ff5ce1 72%,#7b5cff 100%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;   /* le raccourci « background » remet background-clip à zéro */
     filter:drop-shadow(0 0 4px rgba(120,100,255,.9)) drop-shadow(0 0 9px rgba(61,224,255,.5));animation:hc-fire 3.4s ease-in-out infinite alternate}
   @keyframes hc-fire{from{background-position:0% 50%}to{background-position:100% 50%}}
   @keyframes hc-flick{0%,100%{opacity:1}43%{opacity:.86}46%{opacity:1}78%{opacity:.9}80%{opacity:1}}
