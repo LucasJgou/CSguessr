@@ -1,10 +1,11 @@
-// Mode Hardcore : les 5 défis, le barème et le déroulement d'une tentative. Aucune dépendance au navigateur :
+// Mode Hardcore : les 6 défis, le barème et le déroulement d'une tentative. Aucune dépendance au navigateur :
 // ce fichier se charge aussi dans Node pour les tests (tests/hardcore.test.js).
 //
 // Les seuils (min) sont des points PAR PHOTO. Barème de jeu.html : 5000 · e^(−d/100), d en mètres :
 //   5000 pts = 1 cm ou moins · 4995 pts ≈ 11 cm · 4900 pts ≈ 2 m · 4875 pts ≈ 2,5 m · 4850 pts ≈ 3 m
 // `lastMin` : seuil de la dernière manche, s'il est différent de `min`. `maxZoom` : zoom maximal de la carte (20 par défaut).
-// `sticky` : la photo ne change pas d'une tentative à l'autre tant que le défi n'est pas réussi.
+// `timeline` : durée de chaque manche, si elle change au fil de la tentative (Sablier). `blurPx` : flou de départ de la photo,
+// qui se dissipe pendant la manche (Brouillard).
 // Les mêmes règles (rounds, min, durée minimale) sont recopiées côté base dans hardcore.sql : si tu changes un seuil ici,
 // change-le aussi là-bas, sinon la base refusera le titre.
 (function (root) {
@@ -13,12 +14,8 @@
 
   const DEFIS = [
     { id: "d1", name: "Le Marathon Infernal", title: "Forçat du Brasier",
-      rounds: 50, seconds: 4, min: 4900, auto: true, minPhotos: 50, same: false, noZoom: false, zoomPhoto: false, flashMs: 0,
-      rule: "50 photos, 4 secondes chacune, les photos défilent toutes seules. 4900 points minimum à chaque photo." },
-    { id: "d2", name: "La Boucle Parfaite", title: "Orfèvre de Cendre",
-      rounds: 5, seconds: 30, min: 4995, lastMin: 5000, maxZoom: 24, sticky: true,
-      auto: false, minPhotos: 1, same: true, noZoom: false, zoomPhoto: false, flashMs: 0,
-      rule: "La même photo, 5 fois de suite, et elle reste la même d'une tentative à l'autre jusqu'à ta réussite. 4995 points minimum aux 4 premières manches (11 cm près), 5000 pile à la dernière (1 cm près). Zoom de carte jusqu'au niveau 24." },
+      rounds: 50, seconds: 7, min: 4900, auto: true, minPhotos: 50, same: false, noZoom: false, zoomPhoto: false, flashMs: 0,
+      rule: "50 photos, 7 secondes chacune, les photos défilent toutes seules. 4900 points minimum à chaque photo." },
     { id: "d3", name: "Le Plan Figé", title: "Oracle Sans Zoom",
       rounds: 10, seconds: 8, min: 4900, auto: false, minPhotos: 10, same: false, noZoom: true, zoomPhoto: false, flashMs: 0,
       rule: "10 photos, 8 secondes, carte impossible à zoomer. 4900 points minimum à chaque photo (2 m près)." },
@@ -28,15 +25,23 @@
     { id: "d5", name: "L'Éclair Noir", title: "Rétine d'Éclair",
       rounds: 15, seconds: 10, min: 4875, auto: false, minPhotos: 15, same: false, noZoom: false, zoomPhoto: false, flashMs: 150, maskMs: 120,
       rule: "15 photos visibles 0,15 seconde seulement, effacées par un brouillage, puis 10 secondes pour placer le point. 4875 points minimum à chaque photo." },
+    { id: "d6", name: "Le Sablier Maudit", title: "Veilleur du Sablier",
+      rounds: 10, seconds: 12, timeline: [12, 11, 10, 9, 8, 7, 6, 5, 4, 3], min: 4850, auto: false, minPhotos: 10, same: false, noZoom: false, zoomPhoto: false, flashMs: 0,
+      rule: "10 photos, et le temps fond à chaque manche : 12 secondes pour la première, puis 11, 10… jusqu'à 3 secondes pour la dernière. 4850 points minimum à chaque photo." },
+    { id: "d7", name: "Le Brouillard Éternel", title: "Voyant du Brouillard",
+      rounds: 10, seconds: 10, blurPx: 30, min: 4850, auto: false, minPhotos: 10, same: false, noZoom: false, zoomPhoto: false, flashMs: 0,
+      rule: "10 photos, 10 secondes. La photo est noyée dans un brouillage épais qui ne se dissipe que peu à peu : plus tu attends, plus elle est nette, mais le temps file. 4850 points minimum à chaque photo." },
   ];
   const COSMIC = {
     id: "cosmic", title: "Obédient Créateur de la Matière Cosmique et de CSguessr", short: "Matière Cosmique",
-    rule: "Réussir les 5 défis.",
+    rule: "Réussir les 6 défis.",
   };
   const ZOOM_SCALE = 3;           // défi 4 : agrandissement de la photo
   const FIXED_MAP_ZOOM = 17;      // défi 3 : zoom imposé de la carte (≈ 0,8 m par pixel)
 
   const defiById = (id) => DEFIS.find((d) => d.id === id) || null;
+  // Durée (en secondes) de la manche i
+  const secondsFor = (defi, i) => (defi.timeline ? defi.timeline[Math.min(i, defi.timeline.length - 1)] : defi.seconds);
   // Seuil de points de la manche i (0 = première) : la dernière peut être plus exigeante.
   const minFor = (defi, i) => (defi.lastMin && i === defi.rounds - 1 ? defi.lastMin : defi.min);
 
@@ -115,7 +120,7 @@
     return { id: best.id, text: best.title, short: best.title, cosmic: false, count: ids.length };
   }
 
-  const api = { MAX_POINTS, SCALE_M, DEFIS, COSMIC, ZOOM_SCALE, FIXED_MAP_ZOOM, defiById, minFor, distance, pointsFor, reachM,
+  const api = { MAX_POINTS, SCALE_M, DEFIS, COSMIC, ZOOM_SCALE, FIXED_MAP_ZOOM, defiById, minFor, secondsFor, distance, pointsFor, reachM,
                 availability, buildPhotos, createRun, bestTitle };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Hardcore = api;
 })(typeof self !== "undefined" ? self : this);

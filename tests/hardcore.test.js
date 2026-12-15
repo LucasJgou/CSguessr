@@ -15,46 +15,36 @@ const north = (p, m) => ({ lat: p.lat + m / 111195, lng: p.lng });
 const tests = [];
 const test = (n, f) => tests.push([n, f]);
 
+test("Marathon : 50 photos de 7 secondes, 4900 points", () => {
+  const d = D("d1");
+  assert.equal(d.rounds, 50); assert.equal(H.secondsFor(d, 0), 7); assert.equal(H.secondsFor(d, 49), 7); assert.equal(d.min, 4900);
+});
+
+test("Sablier : 10 manches, 12 s puis 11, 10… jusqu'à 3 s, 4850 points", () => {
+  const d = D("d6");
+  assert.equal(d.rounds, 10); assert.equal(d.min, 4850); assert.equal(d.timeline.length, d.rounds);
+  assert.deepEqual([0, 1, 2, 9].map((i) => H.secondsFor(d, i)), [12, 11, 10, 3]);
+  for (let i = 1; i < d.rounds; i++) assert.equal(d.timeline[i], d.timeline[i - 1] - 1);
+  assert.equal(H.buildPhotos(d, mk(20), seeded(30)).length, 10);
+  const run = H.createRun(d, mk(12), seeded(31));
+  assert.equal(run.submit(north(run.current(), 2)).ok, true);
+  assert.equal(H.secondsFor(D("d3"), 5), 8);   // durée fixe pour les autres défis
+});
+
+test("Brouillard : 10 manches de 10 s, flou de départ, 4850 points", () => {
+  const d = D("d7");
+  assert.equal(d.rounds, 10); assert.equal(H.secondsFor(d, 3), 10); assert.equal(d.min, 4850); assert.ok(d.blurPx >= 20);
+  assert.equal(H.buildPhotos(d, mk(20), seeded(32)).length, 10);
+  assert.equal(D("d4").blurPx, undefined);
+  const run = H.createRun(d, mk(12), seeded(33));
+  assert.equal(run.submit(north(run.current(), 4)).ok, false);   // 4 m : 4 808 < 4 850
+});
+
 test("défi 3 à 4900 : 1,9 m passe, 2,2 m échoue", () => {
   assert.equal(D("d3").min, 4900);
   const run = H.createRun(D("d3"), mk(12), seeded(11));
   assert.equal(run.submit(north(run.current(), 1.9)).ok, true);
   assert.equal(run.submit(north(run.current(), 2.2)).ok, false);
-});
-
-test("défi 2 : 4995 aux manches 1 à 4, 5000 pile à la dernière", () => {
-  const d = D("d2");
-  assert.equal(d.min, 4995); assert.equal(d.lastMin, 5000);
-  for (let i = 0; i < 4; i++) assert.equal(H.minFor(d, i), 4995);
-  assert.equal(H.minFor(d, 4), 5000);
-  assert.equal(H.minFor(D("d3"), 9), 4900);   // pas de seuil spécial pour les autres défis
-  const run = H.createRun(d, mk(10), seeded(12));
-  for (let i = 0; i < 4; i++) assert.equal(run.submit(north(run.current(), 0.05)).ok, true);   // 5 cm : 4 998 pts
-  const last = run.submit(north(run.current(), 0.03));   // 3 cm : 4 999 pts, il faut 5 000
-  assert.equal(last.pts, 4999); assert.equal(last.ok, false); assert.equal(last.need, 5000);
-  assert.equal(run.status, "failed"); assert.equal(run.failedAt, 4);
-});
-
-test("défi 2 : 5000 pile à 1 cm, et jamais au-delà", () => {
-  const run = H.createRun(D("d2"), mk(10), seeded(13));
-  for (let i = 0; i < 4; i++) run.submit(north(run.current(), 0));
-  assert.equal(run.submit(north(run.current(), 0.009)).pts, 5000);
-  assert.equal(run.status, "won");
-  assert.equal(H.pointsFor(0.0101), 4999);
-});
-
-test("défi 2 : la photo reste la même d'une tentative à l'autre (photo imposée)", () => {
-  const pool = mk(30), d = D("d2");
-  const a = H.createRun(d, pool, seeded(14)).photos[0].file;
-  for (const seed of [15, 16, 17, 18]) assert.equal(H.createRun(d, pool, seeded(seed), a).photos[0].file, a);
-  assert.equal(H.createRun(d, pool, seeded(19), "photo-disparue.jpg").photos.length, 5);   // photo retirée de la base : on en tire une autre
-  assert.equal(d.sticky, true);
-  assert.equal(H.createRun(D("d3"), pool, seeded(20), a).photos.some((p) => p.file === a) || true, true);   // l'option est ignorée hors défi 2
-});
-
-test("zoom maximal : 24 pour le défi 2 seulement", () => {
-  assert.equal(D("d2").maxZoom, 24);
-  H.DEFIS.filter((d) => d.id !== "d2").forEach((d) => assert.equal(d.maxZoom, undefined));
 });
 
 test("barème identique à jeu.html : 0 m → 5000, 100 m → 1839", () => {
@@ -77,10 +67,10 @@ test("la distance réelle colle au seuil : à 1,9 m on passe 4900, à 2,2 m on �
   assert.ok(H.pointsFor(H.distance(p, north(p, 2.2))) < 4900);
 });
 
-test("5 défis, identifiants et titres uniques", () => {
-  assert.equal(H.DEFIS.length, 5);
-  assert.equal(new Set(H.DEFIS.map((d) => d.id)).size, 5);
-  assert.equal(new Set(H.DEFIS.map((d) => d.title)).size, 5);
+test("6 défis, identifiants et titres uniques", () => {
+  assert.equal(H.DEFIS.length, 6);
+  assert.deepEqual(H.DEFIS.map((d) => d.id), ["d1", "d3", "d4", "d5", "d6", "d7"]);
+  assert.equal(new Set(H.DEFIS.map((d) => d.title)).size, 6);
   H.DEFIS.forEach((d) => { assert.ok(d.name && d.rule && d.title); assert.ok(d.min > 4000 && d.min < 5000); });
 });
 
@@ -96,12 +86,6 @@ test("défi 1 : 50 photos toutes différentes", () => {
   const ph = H.buildPhotos(D("d1"), mk(60), seeded(1));
   assert.equal(ph.length, 50);
   assert.equal(new Set(ph.map((p) => p.file)).size, 50);
-});
-
-test("défi 2 : la même photo, 5 fois", () => {
-  const ph = H.buildPhotos(D("d2"), mk(20), seeded(2));
-  assert.equal(ph.length, 5);
-  assert.equal(new Set(ph.map((p) => p.file)).size, 1);
 });
 
 test("défi 4 : zoom aléatoire borné (15 à 85 %) sur chaque photo, et pas ailleurs", () => {
@@ -157,16 +141,17 @@ test("exactement au seuil : réussi ; un point de moins : échec", () => {
   assert.ok(H.pointsFor(m + 0.05) < 4850);
 });
 
-test("titre affiché : le plus rare, et le titre cosmique avec les 5 défis", () => {
+test("titre affiché : le plus rare, et le titre cosmique avec les 6 défis", () => {
   assert.equal(H.bestTitle([]), null);
   assert.equal(H.bestTitle(["zzz"]), null);
   assert.equal(H.bestTitle(["d1"]).text, "Forçat du Brasier");
   assert.equal(H.bestTitle(["d1", "d3"]).id, "d3");
-  assert.equal(H.bestTitle(["d5", "d2"]).id, "d5");
-  const c = H.bestTitle(["d1", "d2", "d3", "d4", "d5"]);
+  assert.equal(H.bestTitle(["d5", "d3"]).id, "d5");
+  assert.equal(H.bestTitle(["d1", "d7", "d6"]).id, "d7");
+  const c = H.bestTitle(["d1", "d3", "d4", "d5", "d6", "d7"]);
   assert.equal(c.cosmic, true);
   assert.equal(c.text, "Obédient Créateur de la Matière Cosmique et de CSguessr");
-  assert.equal(H.bestTitle(["d1", "d2", "d3", "d4"]).cosmic, false);
+  assert.equal(H.bestTitle(["d1", "d3", "d4", "d5", "d6"]).cosmic, false);   // il en manque un
 });
 
 (() => {

@@ -151,8 +151,8 @@
 <section id="menu" class="screen" hidden>
   <div class="wrap">
     <div class="topbar"><a class="btn ghost" href="index.html">← Accueil</a><span class="note" id="who"></span></div>
-    <h1 class="flame">Les 5 défis</h1>
-    <p class="lead">Réussis un défi pour gagner un titre en flammes à côté de ton pseudo, dans tous les classements. Réussis les cinq pour devenir un être à part.</p>
+    <h1 class="flame">Les 6 défis</h1>
+    <p class="lead">Réussis un défi pour gagner un titre en flammes à côté de ton pseudo, dans tous les classements. Réussis les six pour devenir un être à part.</p>
     <p class="note" id="loginNote" hidden></p>
     <p class="note" id="photoNote"></p>
     <div class="grid" id="cards"></div>
@@ -290,10 +290,7 @@ L.control.layers({ "Satellite IGN": ign, "Satellite Esri": sat, "OpenStreetMap":
 // Défi 3 : zoom impossible (molette, double-clic, pincement, boîte, clavier, boutons +/-) ; la carte reste déplaçable.
 function configureMap(d) {
   const zc = map.zoomControl.getContainer(), hs = ["scrollWheelZoom", "doubleClickZoom", "touchZoom", "boxZoom", "keyboard"];
-  // Défi 2 : zoom jusqu'à 24 (pixel ≈ 0,6 cm) pour que 5000 pile soit atteignable. Les tuiles sont alors agrandies (floues), mais le clic reste précis.
-  const mz = d.maxZoom || 20;
-  ign.options.maxZoom = mz; sat.options.maxZoom = osm.options.maxZoom = d.maxZoom ? mz : 19;
-  [ign, sat, osm].forEach((l) => { l.options.maxNativeZoom = 19; if (map.hasLayer(l)) l.redraw(); });
+  const mz = 20;
   if (d.noZoom) {
     map.setMinZoom(H.FIXED_MAP_ZOOM); map.setMaxZoom(H.FIXED_MAP_ZOOM);
     hs.forEach((h) => map[h].disable()); zc.style.display = "none";
@@ -307,7 +304,7 @@ function configureMap(d) {
 let defi = null, run = null, runId = null, practice = true;
 let guess = null, locked = true, guessMarker = null, trueMarker = null, line = null;
 let roundTok = 0, raf = 0, wonIds = [];
-const REVEAL_MS = { d1: 700, d2: 0, d3: 1400, d4: 1400, d5: 1400 };   // 0 : on attend le clic sur « Suite »
+const REVEAL_MS = { d1: 700 };   // durée d'affichage du résultat avant la manche suivante (1400 ms par défaut ; 0 = on attend le clic sur « Suite »)
 
 map.on("click", (e) => {
   if (locked || !run) return;
@@ -351,8 +348,7 @@ async function ensurePhoto(i) {
 function paintHud() {
   $("hName").textContent = defi.name;
   $("hRound").textContent = "Manche " + (run.round + 1) + " / " + run.photos.length;
-  const last = run.round === run.photos.length - 1;
-  $("hNeed").textContent = "≥ " + H.minFor(defi, run.round) + " pts" + (defi.lastMin && last ? " · dernière manche" : "") + (practice ? " · entraînement" : "");
+  $("hNeed").textContent = "≥ " + H.minFor(defi, run.round) + " pts" + (defi.timeline ? " · " + H.secondsFor(defi, run.round) + " s" : "") + (practice ? " · entraînement" : "");
   $("guess").classList.toggle("auto", !!defi.auto);
   $("guess").textContent = "Valider";
 }
@@ -372,7 +368,7 @@ async function showRound() {
   const next = run.photos[run.round + 1]; if (next) preload(next.file);   // la suivante charge pendant celle-ci
   map.setView(CENTER, defi.noZoom ? H.FIXED_MAP_ZOOM : START_ZOOM, { animate: false });
   const img = $("photo");
-  img.style.transform = ""; $("stage").classList.remove("zoomed");
+  img.style.transform = ""; img.style.filter = defi.blurPx ? "blur(" + defi.blurPx + "px)" : ""; $("stage").classList.remove("zoomed");
   img.src = p.file;
   if (p.zoom) { $("stage").classList.add("zoomed"); img.style.transformOrigin = (p.zoom.x * 100).toFixed(1) + "% " + (p.zoom.y * 100).toFixed(1) + "%"; img.style.transform = "scale(" + p.zoom.scale + ")"; }
   try { await img.decode(); } catch {}
@@ -381,7 +377,7 @@ async function showRound() {
     await flashPhoto(img, defi.flashMs, defi.maskMs || 0, tok);
     if (tok !== roundTok) return;
   } else img.classList.remove("hide");
-  locked = false; startTimer(defi.seconds, tok);
+  locked = false; startTimer(H.secondsFor(defi, run.round), tok, defi.blurPx ? (f) => { img.style.filter = "blur(" + (defi.blurPx * f).toFixed(1) + "px)"; } : null);
 }
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
@@ -404,13 +400,15 @@ async function flashPhoto(img, ms, maskMs, tok) {
   $("stage").classList.add("blank");
 }
 
-function startTimer(sec, tok) {
+function startTimer(sec, tok, onTick) {   // onTick(f) : f = part du temps qui reste (1 → 0)
   const end = performance.now() + sec * 1000, bar = $("bar");
   bar.hidden = false;
   const tick = () => {
     if (tok !== roundTok || locked) return;
     const left = end - performance.now();
-    bar.style.transform = "scaleX(" + Math.max(0, left / (sec * 1000)) + ")";
+    const f = Math.max(0, left / (sec * 1000));
+    bar.style.transform = "scaleX(" + f + ")";
+    if (onTick) onTick(f);
     $("hTime").textContent = (Math.max(0, left) / 1000).toFixed(1) + " s";
     const urgent = left < 2000;
     document.body.classList.toggle("danger", urgent); Ambience.tension(urgent ? 2 : 1);
@@ -420,9 +418,13 @@ function startTimer(sec, tok) {
   tick();
 }
 
+// Délai avant l'écran suivant (révélation, victoire, échec) : un seul à la fois, annulé si on abandonne ou relance
+let pendingTimer = null;
+const later = (f, ms) => { clearTimeout(pendingTimer); pendingTimer = setTimeout(f, ms); };
 function submit() {
   if (locked || !run || run.status !== "playing") return;
   locked = true; cancelAnimationFrame(raf); document.body.classList.remove("danger");
+  $("photo").style.filter = "";   // Brouillard : la photo redevient nette pour la révélation
   const target = run.current();
   const r = run.submit(guess ? { lat: guess.lat, lng: guess.lng } : null);
   trueMarker = L.circleMarker([target.lat, target.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#3ddc84", fillOpacity: 1 }).addTo(map);
@@ -436,16 +438,16 @@ function submit() {
   $("resT").textContent = r.ok ? r.pts + " pts" : (guess ? "Raté : " + r.pts + " pts" : "Temps écoulé");
   $("resP").textContent = guess ? fmtM(r.d) + " de la cible. Il fallait " + r.need + " pts, soit " + fmtM(need) + " ou moins." : "Aucun point placé : 0 point.";
   $("next").hidden = true;
-  if (!r.ok) { setTimeout(() => endAttempt("lose", r), 1700); return; }
-  if (r.finished) { setTimeout(() => endAttempt("win", r), 900); return; }
-  const ms = REVEAL_MS[defi.id];
-  if (ms > 0) setTimeout(showRound, ms);
+  if (!r.ok) { later(() => endAttempt("lose", r), 1700); return; }
+  if (r.finished) { later(() => endAttempt("win", r), 900); return; }
+  const ms = REVEAL_MS[defi.id] ?? 1400;
+  if (ms > 0) later(showRound, ms);
   else { $("next").hidden = false; $("next").focus(); }
 }
 $("guess").addEventListener("click", () => { if (guess) submit(); });
 $("next").addEventListener("click", () => { $("next").hidden = true; showRound(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !locked && guess && !defi.auto) submit(); });
-$("quit").addEventListener("click", () => { roundTok++; cancelAnimationFrame(raf); document.body.classList.remove("danger"); toMenu(); });
+$("quit").addEventListener("click", () => { clearTimeout(pendingTimer); roundTok++; cancelAnimationFrame(raf); document.body.classList.remove("danger"); toMenu(); });
 
 /* ---------- Début et fin d'une tentative ---------- */
 async function startServerRun(id) {
@@ -457,14 +459,12 @@ async function startServerRun(id) {
 }
 
 async function begin(id) {
+  clearTimeout(pendingTimer);
   defi = H.defiById(id);
   $("over").classList.remove("on", "win", "lose", "cosmic");
   const av = H.availability(defi, PHOTOS);
   if (!av.ok) return;
-  let fixed = null;   // défi 2 : on garde la même photo d'une tentative à l'autre jusqu'à la réussite
-  if (defi.sticky) { try { fixed = localStorage.getItem("hc_fixed_" + defi.id); } catch {} }
-  run = H.createRun(defi, PHOTOS, undefined, fixed);
-  if (defi.sticky) { try { localStorage.setItem("hc_fixed_" + defi.id, run.photos[0].file); } catch {} }
+  run = H.createRun(defi, PHOTOS);
   configureMap(defi);
   runId = null; practice = true;
   show("game"); Ambience.tension(1);
@@ -486,7 +486,6 @@ async function endAttempt(kind, r) {
     return;
   }
   // Victoire
-  if (defi.sticky) { try { localStorage.removeItem("hc_fixed_" + defi.id); } catch {} }   // prochaine fois : une autre photo
   Ambience.stinger("win"); over.classList.add("win");
   $("overT").textContent = "DÉFI RÉUSSI";
   let res = null;
@@ -498,7 +497,7 @@ async function endAttempt(kind, r) {
       over.classList.remove("win"); over.classList.add("cosmic");
       $("overT").textContent = "TU Y ES ARRIVÉ";
       const c = document.createElement("div"); c.style.marginTop = ".8rem"; const cb = document.createElement("span"); cb.className = "hc-title cosmic big"; cb.textContent = "✦ " + H.COSMIC.title; c.appendChild(cb); badge.appendChild(c);
-      $("overP").textContent = "Les cinq défis sont tombés. Ce titre s’affiche désormais à côté de ton pseudo.";
+      $("overP").textContent = "Les six défis sont tombés. Ce titre s’affiche désormais à côté de ton pseudo.";
     } else $("overP").textContent = (res.new ? "Nouveau titre gagné : il s’affiche maintenant à côté de ton pseudo. " : "Titre déjà obtenu. ") + (res.won.length) + " défi(s) sur 5.";
   } else if (practice) $("overP").textContent = "Bravo ! Mais tu n’étais pas connecté, donc aucun titre. Connecte-toi avec ton compte Wikimaster puis recommence.";
   else $("overP").textContent = "Réussi, mais la base n’a pas pu valider le titre (" + (res ? "tentative refusée" : "connexion impossible") + "). Réessaie.";
@@ -528,8 +527,8 @@ function drawMenu() {
     c.append(num, h, p, rw, st, b); grid.appendChild(c);
   });
   const n = H.DEFIS.filter((d) => wonIds.includes(d.id)).length;
-  $("dots").textContent = ""; for (let i = 0; i < 5; i++) { const s = document.createElement("span"); s.className = "dot" + (i < n ? " on" : ""); $("dots").appendChild(s); }
-  $("cosmicState").textContent = n === 5 ? "Titre obtenu." : n + " / 5 défis réussis.";
+  $("dots").textContent = ""; for (let i = 0; i < H.DEFIS.length; i++) { const s = document.createElement("span"); s.className = "dot" + (i < n ? " on" : ""); $("dots").appendChild(s); }
+  $("cosmicState").textContent = n === H.DEFIS.length ? "Titre obtenu." : n + " / " + H.DEFIS.length + " défis réussis.";
   const ln = $("loginNote");
   if (!HCApi.configured) { ln.hidden = false; ln.textContent = "Base non configurée : mode entraînement uniquement."; }
   else if (!HCApi.loggedIn()) { ln.hidden = false; ln.textContent = ""; ln.append("Tu n’es pas connecté : tu peux t’entraîner, mais aucun titre ne sera gagné. Connecte-toi avec ton compte Wikimaster sur "); const a = document.createElement("a"); a.href = WIKI_URL; a.textContent = "WikiCS"; ln.append(a, ", puis reviens ici."); }

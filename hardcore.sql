@@ -1,4 +1,4 @@
--- Mode Hardcore : titres gagnés en réussissant les 5 défis (à coller dans Supabase → SQL Editor → Run, une seule fois).
+-- Mode Hardcore : titres gagnés en réussissant les 6 défis (à coller dans Supabase → SQL Editor → Run, une seule fois).
 -- 100 % additif : nouvelles tables et nouvelles fonctions, rien d'existant n'est modifié.
 --
 -- Sécurité : les tables n'ont AUCUNE règle d'accès direct (RLS activée sans policy, droits retirés). Tout passe par des
@@ -7,7 +7,7 @@
 -- mais un joueur technique peut encore forger une réussite.
 
 create table if not exists public.hardcore_defis (
-  id          text primary key check (id in ('d1','d2','d3','d4','d5')),
+  id          text primary key check (id in ('d1','d2','d3','d4','d5','d6','d7')),
   rounds      integer not null check (rounds between 1 and 100),
   min_points  integer not null check (min_points between 1 and 5000),
   last_min_points integer check (last_min_points between 1 and 5000),   -- seuil de la dernière manche, s'il diffère
@@ -15,11 +15,12 @@ create table if not exists public.hardcore_defis (
 );
 -- Mêmes valeurs que hardcore-core.js (rounds, min). min_seconds : durée plausible minimale de la tentative.
 insert into public.hardcore_defis (id, rounds, min_points, min_seconds) values
-  ('d1', 50, 4900, 190),   -- 50 photos × 4 s, défilement automatique
-  ('d2',  5, 4995,   5),
+  ('d1', 50, 4900, 330),   -- 50 photos × 7 s, défilement automatique
   ('d3', 10, 4900,  15),
   ('d4', 10, 4850,  15),
-  ('d5', 15, 4875,  15)
+  ('d5', 15, 4875,  15),
+  ('d6', 10, 4850,  15),   -- Le Sablier Maudit (12 s, 11 s… 3 s)
+  ('d7', 10, 4850,  15)    -- Le Brouillard Éternel
 on conflict (id) do update set rounds = excluded.rounds, min_points = excluded.min_points, min_seconds = excluded.min_seconds;
 
 create table if not exists public.hardcore_runs (
@@ -86,7 +87,7 @@ begin
     fresh := found;
   end if;
   select coalesce(array_agg(defi order by defi), '{}') into won from public.hardcore_titles where user_id = me;
-  return json_build_object('ok', good, 'defi', r.defi, 'new', fresh, 'won', won, 'cosmic', coalesce(array_length(won, 1), 0) = 5);
+  return json_build_object('ok', good, 'defi', r.defi, 'new', fresh, 'won', won, 'cosmic', coalesce(array_length(won, 1), 0) = (select count(*) from public.hardcore_defis));
 end $$;
 
 -- Mes défis réussis (menu des défis)
@@ -98,7 +99,7 @@ $$;
 -- Titres de tous les joueurs, par pseudo en minuscules : { "marie": { "d": ["d1","d3"], "c": false } } (même idée que player_badges)
 create or replace function public.hardcore_titles() returns json
 language sql stable security definer set search_path to 'public' as $$
-  select coalesce(json_object_agg(k, json_build_object('d', ids, 'c', cnt = 5)), '{}'::json)
+  select coalesce(json_object_agg(k, json_build_object('d', ids, 'c', cnt = (select count(*) from public.hardcore_defis))), '{}'::json)
   from (select lower(p.pseudo) as k, array_agg(t.defi order by t.defi) as ids, count(*) as cnt
         from public.hardcore_titles t join public.profiles p on p.id = t.user_id group by 1) x
 $$;
@@ -109,5 +110,6 @@ revoke execute on function public.hardcore_start(text), public.hardcore_finish(u
 grant execute on function public.hardcore_start(text), public.hardcore_finish(uuid, integer[]), public.my_hardcore() to authenticated;
 grant execute on function public.hardcore_titles() to anon, authenticated;
 
--- Défi 2 : 4995 aux manches 1 à 4, 5000 pile à la dernière
-update public.hardcore_defis set last_min_points = 5000 where id = 'd2';
+-- Historique (déjà appliqué en direct, migration « hardcore_six_defis ») : la Boucle Parfaite (d2) est retirée,
+-- le Sablier Maudit (d6) et le Brouillard Éternel (d7) sont ajoutés. Sur une base neuve, le script ci-dessus suffit.
+-- delete from public.hardcore_runs where defi = 'd2'; delete from public.hardcore_titles where defi = 'd2'; delete from public.hardcore_defis where id = 'd2';

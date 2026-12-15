@@ -55,18 +55,19 @@ Le top 3 du classement compétitif de la semaine passée reçoit des jetons Wiki
 
 ## Mode Hardcore (`hardcore.html`)
 
-5 défis presque impossibles, accessibles depuis le menu **Quêtes** de WikiCS (bouton « Zone Hardcore ») ou directement par `hardcore.html`. Un seul point sous le seuil et la tentative est perdue (bouton **Rejouer**). Réussir un défi donne un **titre en flammes** (italique, dégradé animé) affiché à côté du pseudo dans les classements ; réussir les 5 donne **« Obédient Créateur de la Matière Cosmique et de CSguessr »**.
+6 défis presque impossibles, accessibles depuis le menu **Quêtes** de WikiCS (bouton « Zone Hardcore ») ou directement par `hardcore.html`. Un seul point sous le seuil et la tentative est perdue (bouton **Rejouer**). Réussir un défi donne un **titre en flammes** (italique, dégradé animé) affiché à côté du pseudo dans les classements ; réussir les 6 donne **« Obédient Créateur de la Matière Cosmique et de CSguessr »**.
 
 | Défi | Nom | Règle | Seuil par photo | Titre |
 |---|---|---|---|---|
-| 1 | Le Marathon Infernal | 50 photos, 4 s, défilement automatique | 4900 (≈ 2 m) | Forçat du Brasier |
-| 2 | La Boucle Parfaite | la même photo 5 fois, 30 s | 4995 (≈ 11 cm) aux manches 1 à 4, **5000** (≤ 1 cm) à la dernière ; zoom jusqu'à 24 ; même photo tant que le défi n'est pas réussi | Orfèvre de Cendre |
-| 3 | Le Plan Figé | 10 photos, 8 s, carte sans zoom (zoom 17 imposé, déplaçable) | 4900 (≈ 2 m) | Oracle Sans Zoom |
-| 4 | La Lentille du Chaos | 10 photos, 10 s, photo agrandie ×3 au hasard | 4850 (≈ 3 m) | Œil du Chaos |
-| 5 | L'Éclair Noir | 15 photos visibles 0,15 s (puis brouillage), puis 10 s pour placer le point | 4875 (≈ 2,5 m) | Rétine d'Éclair |
+| 1 | Le Marathon Infernal | 50 photos, 7 s, défilement automatique | 4900 (≈ 2 m) | Forçat du Brasier |
+| 2 | Le Plan Figé | 10 photos, 8 s, carte sans zoom (zoom 17 imposé, déplaçable) | 4900 (≈ 2 m) | Oracle Sans Zoom |
+| 3 | La Lentille du Chaos | 10 photos, 10 s, photo agrandie ×3 au hasard | 4850 (≈ 3 m) | Œil du Chaos |
+| 4 | L'Éclair Noir | 15 photos visibles 0,15 s (puis brouillage), puis 10 s pour placer le point | 4875 (≈ 2,5 m) | Rétine d'Éclair |
+| 5 | Le Sablier Maudit | 10 photos, le temps diminue à chaque manche : 12 s, 11 s… 3 s | 4850 (≈ 3 m) | Veilleur du Sablier |
+| 6 | Le Brouillard Éternel | 10 photos, 10 s, photo très floue qui ne devient nette que peu à peu (flou 30 px → 0) | 4850 (≈ 3 m) | Voyant du Brouillard |
 
 Le barème est celui de `jeu.html` : `5000 · e^(−d/100)`. **5000 pile exigerait moins de 1 cm** : aucun défi ne l'exige.
-Le défi 1 est verrouillé tant que la base compte moins de 50 photos différentes.
+Le défi 1 (Marathon) est verrouillé tant que la base compte moins de 50 photos différentes.
 
 - **Réglages** : tout est dans `DEFIS` (`hardcore-core.js`). Les mêmes valeurs (manches, seuil) sont dans `hardcore.sql` (table `hardcore_defis`) : si tu en changes une, change-la aux deux endroits.
 - **Base** : coller `hardcore.sql` dans Supabase → SQL Editor → Run (une fois). Tables `hardcore_defis`, `hardcore_runs`, `hardcore_titles` (sans accès direct) et fonctions `hardcore_start`, `hardcore_finish`, `my_hardcore`, `hardcore_titles`. Il faut un compte Wikimaster pour gagner un titre ; sans compte, la page sert d'entraînement.
