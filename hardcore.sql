@@ -99,8 +99,8 @@ $$;
 -- Titres de tous les joueurs, par pseudo en minuscules : { "marie": { "d": ["d1","d3"], "c": false } } (même idée que player_badges)
 create or replace function public.hardcore_titles() returns json
 language sql stable security definer set search_path to 'public' as $$
-  select coalesce(json_object_agg(k, json_build_object('d', ids, 'c', cnt = (select count(*) from public.hardcore_defis))), '{}'::json)
-  from (select lower(p.pseudo) as k, array_agg(t.defi order by t.defi) as ids, count(*) as cnt
+  select coalesce(json_object_agg(k, json_build_object('d', ids, 'c', cnt = (select count(*) from public.hardcore_defis), 'e', eq)), '{}'::json)
+  from (select lower(p.pseudo) as k, array_agg(t.defi order by t.defi) as ids, count(*) as cnt, max(p.equipped_title) as eq
         from public.hardcore_titles t join public.profiles p on p.id = t.user_id group by 1) x
 $$;
 
@@ -113,3 +113,29 @@ grant execute on function public.hardcore_titles() to anon, authenticated;
 -- Historique (déjà appliqué en direct, migration « hardcore_six_defis ») : la Boucle Parfaite (d2) est retirée,
 -- le Sablier Maudit (d6) et le Brouillard Éternel (d7) sont ajoutés. Sur une base neuve, le script ci-dessus suffit.
 -- delete from public.hardcore_runs where defi = 'd2'; delete from public.hardcore_titles where defi = 'd2'; delete from public.hardcore_defis where id = 'd2';
+
+-- Titre au choix : null = automatique (le plus rare), 'none' = aucun, 'cosmic' = titre ultime, sinon un défi réussi.
+alter table public.profiles add column if not exists equipped_title text;
+create or replace function public.equip_title(p_title text) returns void
+language plpgsql security definer set search_path to 'public' as $$
+declare me uuid := auth.uid(); n_won integer; n_all integer;
+begin
+  if me is null or not exists (select 1 from public.profiles where id = me) then raise exception 'connexion requise'; end if;
+  if p_title is not null and p_title <> 'none' then
+    if p_title = 'cosmic' then
+      select count(*) into n_won from public.hardcore_titles where user_id = me;
+      select count(*) into n_all from public.hardcore_defis;
+      if n_won < n_all then raise exception 'titre non obtenu'; end if;
+    elsif not exists (select 1 from public.hardcore_titles where user_id = me and defi = p_title) then
+      raise exception 'titre non obtenu';
+    end if;
+  end if;
+  update public.profiles set equipped_title = p_title where id = me;
+end $$;
+create or replace function public.my_title() returns text
+language sql stable security definer set search_path to 'public' as $$
+  select equipped_title from public.profiles where id = auth.uid()
+$$;
+revoke all on function public.equip_title(text), public.my_title() from public, anon;
+grant execute on function public.equip_title(text), public.my_title() to authenticated;
+grant execute on function public.hardcore_titles() to anon, authenticated;

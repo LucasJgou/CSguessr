@@ -120,7 +120,27 @@
     return { id: best.id, text: best.title, short: best.title, cosmic: false, count: ids.length };
   }
 
+  // Titre choisi par le joueur. equipped : null/« auto » = le plus rare ; « none » = aucun ; « cosmic » ou un identifiant de défi gagné.
+  // Un choix devenu invalide (titre non gagné) retombe sur le titre automatique.
+  function chosenTitle(won, equipped) {
+    const ids = (won || []).filter((id) => defiById(id));
+    if (equipped === "none") return null;
+    const auto = bestTitle(ids);
+    if (!auto) return null;
+    if (equipped === COSMIC.id) return auto;   // le titre ultime n'existe que si tout est gagné : « auto » le donne déjà
+    const d = equipped && ids.includes(equipped) ? defiById(equipped) : null;
+    return d ? { id: d.id, text: d.title, short: d.title, cosmic: false, count: ids.length } : auto;
+  }
+  // Choix proposés dans le sélecteur : [{ value, label }]
+  function titleChoices(won) {
+    const ids = (won || []).filter((id) => defiById(id));
+    const out = [{ value: "auto", label: "Automatique (le plus rare)" }, { value: "none", label: "Aucun titre" }];
+    DEFIS.filter((d) => ids.includes(d.id)).forEach((d) => out.push({ value: d.id, label: d.title }));
+    if (DEFIS.every((d) => ids.includes(d.id))) out.push({ value: COSMIC.id, label: COSMIC.title });
+    return out;
+  }
+
   const api = { MAX_POINTS, SCALE_M, DEFIS, COSMIC, ZOOM_SCALE, FIXED_MAP_ZOOM, defiById, minFor, secondsFor, distance, pointsFor, reachM,
-                availability, buildPhotos, createRun, bestTitle };
+                availability, buildPhotos, createRun, bestTitle, chosenTitle, titleChoices };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Hardcore = api;
 })(typeof self !== "undefined" ? self : this);

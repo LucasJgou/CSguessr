@@ -72,7 +72,7 @@
     // Titre à afficher pour un pseudo (le plus rare), ou null
     of(pseudo) {
       const e = map[String(pseudo || "").trim().toLowerCase()];
-      return e && root.Hardcore ? root.Hardcore.bestTitle(e.d) : null;
+      return e && root.Hardcore ? root.Hardcore.chosenTitle(e.d, e.e) : null;
     },
     // Étiquette (élément) pour un pseudo, ou null. Texte court dans les listes, nom complet au survol.
     badge(pseudo) {
@@ -80,7 +80,7 @@
       const s = document.createElement("span");
       s.className = "hc-title" + (t.cosmic ? " cosmic" : "");
       s.textContent = (t.cosmic ? "✦ " : "🔥 ") + t.short;
-      s.title = t.text + (t.cosmic ? "" : " — " + t.count + "/5 défis Hardcore");
+      s.title = t.text + (t.cosmic ? "" : " — " + t.count + "/" + root.Hardcore.DEFIS.length + " défis Hardcore");
       return s;
     },
     decorate(el, pseudo) {

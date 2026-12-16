@@ -80,6 +80,9 @@
   #stage.zoomed #photo { object-fit: cover; }
   #photo.hide { visibility: hidden; }
   #blank { position: absolute; inset: 0; display: none; place-items: center; color: #5b1a10; font-size: clamp(1.2rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: .3em; text-align: center; background: #000; }
+  .picker { margin: 1.6rem 0 0; padding: 1rem 1.1rem; border-radius: 14px; border: 1px solid #3a2118; background: rgba(255,255,255,.03); }
+  .picker .pickrow { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: .5rem; }
+  .picker select { min-height: 2.6rem; max-width: 100%; padding: 0 .8rem; border-radius: 10px; border: 1px solid #5b1a10; background: #150a07; color: #f1e7dc; font: inherit; }
   #stage.blank #blank { display: grid; }
   #mask { position: absolute; inset: 0; width: 100%; height: 100%; display: none; image-rendering: pixelated; }
   #stage.masked #mask { display: block; }
@@ -156,6 +159,11 @@
     <p class="note" id="loginNote" hidden></p>
     <p class="note" id="photoNote"></p>
     <div class="grid" id="cards"></div>
+    <div class="picker" id="picker" hidden>
+      <label for="titlePick"><strong>Titre affiché à côté de ton pseudo</strong></label>
+      <div class="pickrow"><select id="titlePick"></select><span id="pickPreview"></span></div>
+      <p class="note" id="pickMsg" role="status" aria-live="polite"></p>
+    </div>
     <div class="cosmic-card" id="cosmic">
       <div class="num" style="color:#8e7cff;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800">Titre ultime</div>
       <h3 style="margin:.2rem 0"><span class="hc-title cosmic big">✦ Obédient Créateur de la Matière Cosmique et de CSguessr</span></h3>
@@ -197,8 +205,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
 <script src="photos.js"></script>
-<script src="hardcore-core.js?v=6defis"></script>
-<script src="titles.js?v=6defis"></script>
+<script src="hardcore-core.js?v=titre-choix"></script>
+<script src="titles.js?v=titre-choix"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -506,10 +514,33 @@ $("retry").addEventListener("click", () => begin(defi.id));
 $("toMenu").addEventListener("click", () => toMenu());
 
 /* ============ Menu ============ */
+let equipped = null;   // choix enregistré : null (auto), « none », « cosmic » ou un identifiant de défi
 async function refreshWon() {
-  if (!HCApi.loggedIn()) { wonIds = []; return; }
+  if (!HCApi.loggedIn()) { wonIds = []; equipped = null; return; }
   try { wonIds = (await HCApi.rpc("my_hardcore")) || []; } catch { wonIds = []; }
+  try { equipped = await HCApi.rpc("my_title"); } catch { equipped = null; }
 }
+function drawPicker() {
+  const box = $("picker"), sel = $("titlePick");
+  box.hidden = !(HCApi.loggedIn() && wonIds.length);
+  if (box.hidden) return;
+  sel.textContent = "";
+  H.titleChoices(wonIds).forEach((c) => { const o = document.createElement("option"); o.value = c.value; o.textContent = c.label; sel.appendChild(o); });
+  sel.value = equipped === null ? "auto" : equipped;
+  if (sel.value !== (equipped === null ? "auto" : equipped)) sel.value = "auto";
+  const t = H.chosenTitle(wonIds, equipped), pv = $("pickPreview"); pv.textContent = "";
+  if (t) { const s = document.createElement("span"); s.className = "hc-title" + (t.cosmic ? " cosmic" : ""); s.style.marginLeft = "0"; s.textContent = (t.cosmic ? "✦ " : "🔥 ") + t.short; pv.appendChild(s); }
+  else pv.textContent = "Aucun titre affiché";
+}
+$("titlePick").addEventListener("change", async (e) => {
+  const v = e.target.value, msg = $("pickMsg"); msg.textContent = "Enregistrement…";
+  try {
+    await HCApi.rpc("equip_title", { p_title: v === "auto" ? null : v });
+    equipped = v === "auto" ? null : v; msg.textContent = "C’est enregistré : ton titre s’affiche dans les classements.";
+    if (window.HCTitles) HCTitles.load();
+  } catch (err) { msg.textContent = "Refusé : " + (err.message || err); }
+  drawPicker();
+});
 function drawMenu() {
   const grid = $("cards"); grid.textContent = "";
   H.DEFIS.forEach((d, i) => {
@@ -526,6 +557,7 @@ function drawMenu() {
     b.addEventListener("click", () => begin(d.id));
     c.append(num, h, p, rw, st, b); grid.appendChild(c);
   });
+  drawPicker();
   const n = H.DEFIS.filter((d) => wonIds.includes(d.id)).length;
   $("dots").textContent = ""; for (let i = 0; i < H.DEFIS.length; i++) { const s = document.createElement("span"); s.className = "dot" + (i < n ? " on" : ""); $("dots").appendChild(s); }
   $("cosmicState").textContent = n === H.DEFIS.length ? "Titre obtenu." : n + " / " + H.DEFIS.length + " défis réussis.";

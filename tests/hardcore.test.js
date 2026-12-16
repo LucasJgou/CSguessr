@@ -40,6 +40,21 @@ test("Brouillard : 10 manches de 10 s, flou de départ, 4850 points", () => {
   assert.equal(run.submit(north(run.current(), 4)).ok, false);   // 4 m : 4 808 < 4 850
 });
 
+test("titre au choix : automatique, aucun, ou un titre gagné ; un choix non gagné retombe sur l'automatique", () => {
+  const won = ["d1", "d3"];
+  assert.equal(H.chosenTitle(won, null).id, "d3");           // automatique = le plus rare
+  assert.equal(H.chosenTitle(won, "d1").short, "Forçat du Brasier");
+  assert.equal(H.chosenTitle(won, "none"), null);
+  assert.equal(H.chosenTitle(won, "d5").id, "d3");           // d5 non gagné
+  assert.equal(H.chosenTitle(won, "cosmic").id, "d3");       // titre ultime non gagné
+  assert.equal(H.chosenTitle([], "d1"), null);
+  const all = ["d1", "d3", "d4", "d5", "d6", "d7"];
+  assert.equal(H.chosenTitle(all, "d4").id, "d4");
+  assert.equal(H.chosenTitle(all, "cosmic").cosmic, true);
+  assert.deepEqual(H.titleChoices(won).map((c) => c.value), ["auto", "none", "d1", "d3"]);
+  assert.deepEqual(H.titleChoices(all).map((c) => c.value), ["auto", "none", "d1", "d3", "d4", "d5", "d6", "d7", "cosmic"]);
+});
+
 test("défi 3 à 4900 : 1,9 m passe, 2,2 m échoue", () => {
   assert.equal(D("d3").min, 4900);
   const run = H.createRun(D("d3"), mk(12), seeded(11));
