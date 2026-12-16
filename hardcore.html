@@ -134,18 +134,19 @@
 <section id="gate" class="screen" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="box">
     <div class="skull" aria-hidden="true">💀</div>
-    <h1 id="gateTitle" class="flame">Zone Hardcore</h1>
-    <p class="lead" style="margin:0 auto">Ces défis ne sont pas faits pour être gagnés. Presque personne n’y arrivera.</p>
+    <h1 id="gateTitle" class="flame" data-t>Zone Hardcore</h1>
+    <p class="lead" style="margin:0 auto" data-t>Ces défis ne sont pas faits pour être gagnés. Presque personne n’y arrivera.</p>
     <ul>
-      <li>Un seul point sous le seuil et la tentative est perdue. Il faut tout recommencer.</li>
-      <li>Les seuils vont de <strong>2 mètres à 1 centimètre</strong> près : un clic de travers suffit à échouer.</li>
-      <li><strong>Son :</strong> ambiance sonore angoissante, avec des battements graves. Baisse le volume si besoin, le bouton « Son » coupe tout.</li>
-      <li><strong>Lumière :</strong> l’écran pulse en rouge dans les dernières secondes. À éviter en cas de sensibilité aux effets lumineux.</li>
-      <li>Pour garder un titre, connecte-toi avec ton compte Wikimaster. Sans compte, tu t’entraînes sans rien gagner.</li>
+      <li data-t>Un seul point sous le seuil et la tentative est perdue. Il faut tout recommencer.</li>
+      <li data-t>Les seuils vont de <strong>2 mètres à 1 centimètre</strong> près : un clic de travers suffit à échouer.</li>
+      <li data-t><strong>Son :</strong> ambiance sonore angoissante, avec des battements graves. Baisse le volume si besoin, le bouton « Son » coupe tout.</li>
+      <li data-t><strong>Lumière :</strong> l’écran pulse en rouge dans les dernières secondes. À éviter en cas de sensibilité aux effets lumineux.</li>
+      <li data-t>Pour garder un titre, connecte-toi avec ton compte Wikimaster. Sans compte, tu t’entraînes sans rien gagner.</li>
     </ul>
+    <div style="margin:1rem 0 0"><span data-langswitch></span></div>
     <div class="row">
-      <button class="btn" id="enter" type="button">Je descends</button>
-      <a class="btn ghost" href="index.html">Reculer</a>
+      <button class="btn" id="enter" type="button" data-t>Je descends</button>
+      <a class="btn ghost" href="index.html" data-t>Reculer</a>
     </div>
   </div>
 </section>
@@ -153,20 +154,20 @@
 <!-- 2. Menu des défis -->
 <section id="menu" class="screen" hidden>
   <div class="wrap">
-    <div class="topbar"><a class="btn ghost" href="index.html">← Accueil</a><span class="note" id="who"></span></div>
-    <h1 class="flame">Les 6 défis</h1>
-    <p class="lead">Réussis un défi pour gagner un titre en flammes à côté de ton pseudo, dans tous les classements. Réussis les six pour devenir un être à part.</p>
+    <div class="topbar"><a class="btn ghost" href="index.html" data-t>← Accueil</a><span data-langswitch></span><span class="note" id="who"></span></div>
+    <h1 class="flame" data-t>Les 6 défis</h1>
+    <p class="lead" data-t>Réussis un défi pour gagner un titre en flammes à côté de ton pseudo, dans tous les classements. Réussis les six pour devenir un être à part.</p>
     <p class="note" id="loginNote" hidden></p>
     <p class="note" id="photoNote"></p>
     <div class="grid" id="cards"></div>
     <div class="picker" id="picker" hidden>
-      <label for="titlePick"><strong>Titre affiché à côté de ton pseudo</strong></label>
+      <label for="titlePick" data-t><strong>Titre affiché à côté de ton pseudo</strong></label>
       <div class="pickrow"><select id="titlePick"></select><span id="pickPreview"></span></div>
       <p class="note" id="pickMsg" role="status" aria-live="polite"></p>
     </div>
     <div class="cosmic-card" id="cosmic">
-      <div class="num" style="color:#8e7cff;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800">Titre ultime</div>
-      <h3 style="margin:.2rem 0"><span class="hc-title cosmic big">✦ Obédient Créateur de la Matière Cosmique et de CSguessr</span></h3>
+      <div class="num" style="color:#8e7cff;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800" data-t>Titre ultime</div>
+      <h3 style="margin:.2rem 0"><span class="hc-title cosmic big" data-t>✦ Obédient Créateur de la Matière Cosmique et de CSguessr</span></h3>
       <div class="dots" id="dots"></div>
       <p class="note" id="cosmicState"></p>
     </div>
@@ -174,20 +175,20 @@
 </section>
 
 <!-- 3. Jeu -->
-<div id="stage"><img id="photo" alt="Photo du campus" class="hide"><div id="blank">OÙ ÉTAIT-CE ?</div><canvas id="mask" width="96" height="54"></canvas></div>
+<div id="stage"><img id="photo" alt="Photo du campus" data-ta="alt" class="hide"><div id="blank" data-t>OÙ ÉTAIT-CE ?</div><canvas id="mask" width="96" height="54"></canvas></div>
 <div id="bar" hidden></div>
 <div id="hud" hidden>
   <div class="pill" id="hName"></div>
   <div class="pill" id="hRound"></div>
   <div class="pill need" id="hNeed"></div>
   <div class="pill time" id="hTime"></div>
-  <button class="pill" id="quit" type="button">Abandonner</button>
+  <button class="pill" id="quit" type="button" data-t>Abandonner</button>
 </div>
 <div id="mapwrap" hidden>
   <div id="map"></div>
-  <button id="guess" type="button" disabled>Valider</button>
+  <button id="guess" type="button" disabled data-t>Valider</button>
 </div>
-<div id="res" role="status" aria-live="polite"><h2 id="resT"></h2><p id="resP"></p><button class="btn" id="next" type="button" hidden>Suite</button></div>
+<div id="res" role="status" aria-live="polite"><h2 id="resT"></h2><p id="resP"></p><button class="btn" id="next" type="button" hidden data-t>Suite</button></div>
 
 <!-- 4. Fin de tentative -->
 <section id="over" class="screen" role="dialog" aria-modal="true">
@@ -196,8 +197,8 @@
     <div id="overBadge"></div>
     <p id="overP"></p>
     <div class="row">
-      <button class="btn" id="retry" type="button">Rejouer</button>
-      <button class="btn ghost" id="toMenu" type="button">Menu des défis</button>
+      <button class="btn" id="retry" type="button" data-t>Rejouer</button>
+      <button class="btn ghost" id="toMenu" type="button" data-t>Menu des défis</button>
     </div>
   </div>
 </section>
@@ -205,8 +206,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
 <script src="photos.js"></script>
-<script src="hardcore-core.js?v=titre-choix"></script>
-<script src="titles.js?v=titre-choix"></script>
+<script src="i18n.js"></script>
+<script src="hardcore-core.js?v=anglais"></script>
+<script src="titles.js?v=anglais"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -214,6 +216,72 @@ const H = Hardcore;
 const CENTER = [48.7099, 2.1693], START_ZOOM = 16;
 const WIKI_URL = "https://lucasjgou.github.io/WikiCS/";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ============ Langue (FR / EN) : le français sert de clé ; le bouton FR/EN vient de i18n.js ============ */
+const EN = {
+  "Zone Hardcore": "Hardcore Zone",
+  "Ces défis ne sont pas faits pour être gagnés. Presque personne n’y arrivera.": "These challenges are not meant to be won. Almost nobody will make it.",
+  "Un seul point sous le seuil et la tentative est perdue. Il faut tout recommencer.": "One single point under the threshold and the attempt is lost. You have to start over.",
+  "Les seuils vont de <strong>2 mètres à 1 centimètre</strong> près : un clic de travers suffit à échouer.": "Thresholds range from <strong>2 metres down to 1 centimetre</strong>: one slightly off click is enough to fail.",
+  "<strong>Son :</strong> ambiance sonore angoissante, avec des battements graves. Baisse le volume si besoin, le bouton « Son » coupe tout.": "<strong>Sound:</strong> a haunting soundscape with deep heartbeats. Turn the volume down if needed; the “Sound” button mutes everything.",
+  "<strong>Lumière :</strong> l’écran pulse en rouge dans les dernières secondes. À éviter en cas de sensibilité aux effets lumineux.": "<strong>Light:</strong> the screen pulses red in the last seconds. Avoid if you are sensitive to flashing effects.",
+  "Pour garder un titre, connecte-toi avec ton compte Wikimaster. Sans compte, tu t’entraînes sans rien gagner.": "To keep a title, log in with your Wikimaster account. Without an account, you practise but win nothing.",
+  "Je descends": "Going down", "Reculer": "Back off", "← Accueil": "← Home",
+  "Les 6 défis": "The 6 challenges",
+  "Réussis un défi pour gagner un titre en flammes à côté de ton pseudo, dans tous les classements. Réussis les six pour devenir un être à part.": "Beat a challenge to earn a flaming title next to your username in every leaderboard. Beat all six to become something beyond mortal.",
+  "<strong>Titre affiché à côté de ton pseudo</strong>": "<strong>Title shown next to your username</strong>",
+  "Titre ultime": "Ultimate title",
+  "✦ Obédient Créateur de la Matière Cosmique et de CSguessr": "✦ Obedient Creator of Cosmic Matter and of CSguessr",
+  "OÙ ÉTAIT-CE ?": "WHERE WAS IT?", "Abandonner": "Give up", "Valider": "Confirm", "Suite": "Next", "Rejouer": "Play again", "Menu des défis": "Challenge menu",
+  "Photo du campus": "Campus photo",
+  "🔇 Son coupé": "🔇 Sound off", "🔊 Son": "🔊 Sound",
+  "Manche {n} / {total}": "Round {n} / {total}", "entraînement": "practice", 
+  "Raté : {pts} pts": "Missed: {pts} pts", "Temps écoulé": "Time's up",
+  "{d} de la cible. Il fallait {need} pts, soit {m} ou moins.": "{d} from the target. You needed {need} pts, i.e. {m} or less.",
+  "Aucun point placé : 0 point.": "No point placed: 0 points.",
+  "Photo introuvable": "Photo not found",
+  "Aucune photo n’a pu se charger. Vérifie ta connexion puis rejoue.": "No photo could be loaded. Check your connection and try again.",
+  "RATÉ": "FAILED",
+  "Manche {n} sur {total} : {pts} pts, il en fallait {need}.": "Round {n} of {total}: {pts} pts, you needed {need}.",
+  "{n} manche(s) réussie(s) avant l’échec.": "{n} round(s) passed before the failure.",
+  "Tout est à refaire.": "You have to start over.",
+  "DÉFI RÉUSSI": "CHALLENGE COMPLETE", "TU Y ES ARRIVÉ": "YOU MADE IT",
+  "Les six défis sont tombés. Ce titre s’affiche désormais à côté de ton pseudo.": "All six challenges have fallen. This title now shows next to your username.",
+  "Nouveau titre gagné : il s’affiche maintenant à côté de ton pseudo.": "New title earned: it now shows next to your username.",
+  "Titre déjà obtenu.": "Title already earned.",
+  "{n} défi(s) sur {total}.": "{n} of {total} challenge(s).",
+  "Bravo ! Mais tu n’étais pas connecté, donc aucun titre. Connecte-toi avec ton compte Wikimaster puis recommence.": "Well done! But you were not logged in, so no title. Log in with your Wikimaster account and try again.",
+  "Réussi, mais la base n’a pas pu valider le titre ({why}). Réessaie.": "Beaten, but the database could not validate the title ({why}). Try again.",
+  "tentative refusée": "attempt rejected", "connexion impossible": "connection impossible",
+  "Aucun titre affiché": "No title shown", "Enregistrement…": "Saving…",
+  "C’est enregistré : ton titre s’affiche dans les classements.": "Saved: your title now shows in the leaderboards.",
+  "Refusé :": "Refused:",
+  "Défi {n}": "Challenge {n}", "Titre à gagner :": "Title to earn:",
+  "✓ Réussi": "✓ Beaten", "Jamais réussi": "Never beaten",
+  "Verrouillé : {a} / {b} photos dans la base": "Locked: {a} / {b} photos in the database",
+  "Affronter": "Take it on",
+  "Titre obtenu.": "Title earned.", "{n} / {total} défis réussis.": "{n} / {total} challenges beaten.",
+  "Base non configurée : mode entraînement uniquement.": "Database not configured: practice mode only.",
+  "Tu n’es pas connecté : tu peux t’entraîner, mais aucun titre ne sera gagné. Connecte-toi avec ton compte Wikimaster sur": "You are not logged in: you can practise, but no title will be earned. Log in with your Wikimaster account on",
+  ", puis reviens ici.": ", then come back here.",
+  "Photos disponibles : {n}.": "Photos available: {n}.",
+  "Il en faut 50 pour ouvrir le défi 1 : ajoute des photos, ou fais valider celles en attente.": "50 are needed to unlock challenge 1: add photos, or get the pending ones approved.",
+  "Aucune photo disponible pour l’instant.": "No photo available yet.",
+};
+const isEn = () => typeof getLang === "function" && getLang() === "en";
+function T(fr, vars) {
+  let s = (isEn() && EN[fr]) || fr;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+function applyStatic() {
+  document.documentElement.lang = isEn() ? "en" : "fr";
+  document.querySelectorAll("[data-t]").forEach((el) => {
+    if (el.dataset.fr === undefined) el.dataset.fr = el.innerHTML.trim();
+    el.innerHTML = T(el.dataset.fr);
+  });
+  $("photo").alt = T("Photo du campus");
+}
 
 /* ============ Ambiance sonore (WebAudio, aucun fichier : rien à télécharger, aucun droit d'auteur) ============ */
 const Ambience = (() => {
@@ -265,7 +333,7 @@ const Ambience = (() => {
     toggle() { muted = !muted; try { localStorage.setItem("hc_muted", muted ? "1" : "0"); } catch {} if (master) master.gain.setTargetAtTime(muted ? 0 : 0.5, ctx.currentTime, 0.05); return muted; },
   };
 })();
-function paintMute() { const b = $("mute"); b.textContent = Ambience.muted ? "🔇 Son coupé" : "🔊 Son"; b.setAttribute("aria-pressed", String(Ambience.muted)); }
+function paintMute() { const b = $("mute"); b.textContent = Ambience.muted ? T("🔇 Son coupé") : T("🔊 Son"); b.setAttribute("aria-pressed", String(Ambience.muted)); }
 $("mute").addEventListener("click", () => { Ambience.toggle(); paintMute(); });
 
 /* ============ Photos : les 6 locales + celles validées dans Supabase (comme jeu.html) ============ */
@@ -354,11 +422,11 @@ async function ensurePhoto(i) {
 }
 
 function paintHud() {
-  $("hName").textContent = defi.name;
-  $("hRound").textContent = "Manche " + (run.round + 1) + " / " + run.photos.length;
-  $("hNeed").textContent = "≥ " + H.minFor(defi, run.round) + " pts" + (defi.timeline ? " · " + H.secondsFor(defi, run.round) + " s" : "") + (practice ? " · entraînement" : "");
+  $("hName").textContent = H.loc(defi, "name");
+  $("hRound").textContent = T("Manche {n} / {total}", { n: run.round + 1, total: run.photos.length });
+  $("hNeed").textContent = "≥ " + H.minFor(defi, run.round) + " pts" + (defi.timeline ? " · " + H.secondsFor(defi, run.round) + " s" : "") + (practice ? " · " + T("entraînement") : "");
   $("guess").classList.toggle("auto", !!defi.auto);
-  $("guess").textContent = "Valider";
+  $("guess").textContent = T("Valider");
 }
 
 async function showRound() {
@@ -443,8 +511,8 @@ function submit() {
   setTimeout(() => { map.invalidateSize(); if (defi.noZoom || !guess) map.setView([target.lat, target.lng], defi.noZoom ? H.FIXED_MAP_ZOOM : 18, { animate: false }); else map.fitBounds(L.latLngBounds([guess, [target.lat, target.lng]]), { padding: [50, 50], maxZoom: defi.maxZoom || 20 }); }, 240);
   const need = H.reachM(r.need);
   const res = $("res"); res.style.display = "block"; res.className = r.ok ? "ok" : "ko";
-  $("resT").textContent = r.ok ? r.pts + " pts" : (guess ? "Raté : " + r.pts + " pts" : "Temps écoulé");
-  $("resP").textContent = guess ? fmtM(r.d) + " de la cible. Il fallait " + r.need + " pts, soit " + fmtM(need) + " ou moins." : "Aucun point placé : 0 point.";
+  $("resT").textContent = r.ok ? r.pts + " pts" : (guess ? T("Raté : {pts} pts", { pts: r.pts }) : T("Temps écoulé"));
+  $("resP").textContent = guess ? T("{d} de la cible. Il fallait {need} pts, soit {m} ou moins.", { d: fmtM(r.d), need: r.need, m: fmtM(need) }) : T("Aucun point placé : 0 point.");
   $("next").hidden = true;
   if (!r.ok) { later(() => endAttempt("lose", r), 1700); return; }
   if (r.finished) { later(() => endAttempt("win", r), 900); return; }
@@ -485,30 +553,30 @@ async function endAttempt(kind, r) {
   roundTok++; cancelAnimationFrame(raf); document.body.classList.remove("danger"); Ambience.tension(0);
   const over = $("over"), badge = $("overBadge"); badge.textContent = "";
   over.classList.remove("win", "lose", "cosmic"); over.classList.add("on");
-  if (kind === "error") { over.classList.add("lose"); $("overT").textContent = "Photo introuvable"; $("overP").textContent = "Aucune photo n’a pu se charger. Vérifie ta connexion puis rejoue."; return; }
+  if (kind === "error") { over.classList.add("lose"); $("overT").textContent = T("Photo introuvable"); $("overP").textContent = T("Aucune photo n’a pu se charger. Vérifie ta connexion puis rejoue."); return; }
   if (kind === "lose") {
     Ambience.stinger("lose"); over.classList.add("lose");
-    $("overT").textContent = "RATÉ";
-    $("overP").textContent = "Manche " + (run.failedAt + 1) + " sur " + run.photos.length + " : " + r.pts + " pts, il en fallait " + r.need + ". " +
-      (run.failedAt > 0 ? run.failedAt + " manche(s) réussie(s) avant l’échec. " : "") + "Tout est à refaire.";
+    $("overT").textContent = T("RATÉ");
+    $("overP").textContent = T("Manche {n} sur {total} : {pts} pts, il en fallait {need}.", { n: run.failedAt + 1, total: run.photos.length, pts: r.pts, need: r.need }) + " " +
+      (run.failedAt > 0 ? T("{n} manche(s) réussie(s) avant l’échec.", { n: run.failedAt }) + " " : "") + T("Tout est à refaire.");
     return;
   }
   // Victoire
   Ambience.stinger("win"); over.classList.add("win");
-  $("overT").textContent = "DÉFI RÉUSSI";
+  $("overT").textContent = T("DÉFI RÉUSSI");
   let res = null;
   if (runId) { try { res = await HCApi.rpc("hardcore_finish", { p_run: runId, p_points: run.points }); } catch (e) { console.error(e); } }
   if (res && res.ok) {
     wonIds = res.won || wonIds;
-    const b = document.createElement("span"); b.className = "hc-title big"; b.textContent = "🔥 " + defi.title; badge.appendChild(b);
+    const b = document.createElement("span"); b.className = "hc-title big"; b.textContent = "🔥 " + H.loc(defi, "title"); badge.appendChild(b);
     if (res.cosmic) {
       over.classList.remove("win"); over.classList.add("cosmic");
-      $("overT").textContent = "TU Y ES ARRIVÉ";
-      const c = document.createElement("div"); c.style.marginTop = ".8rem"; const cb = document.createElement("span"); cb.className = "hc-title cosmic big"; cb.textContent = "✦ " + H.COSMIC.title; c.appendChild(cb); badge.appendChild(c);
-      $("overP").textContent = "Les six défis sont tombés. Ce titre s’affiche désormais à côté de ton pseudo.";
-    } else $("overP").textContent = (res.new ? "Nouveau titre gagné : il s’affiche maintenant à côté de ton pseudo. " : "Titre déjà obtenu. ") + (res.won.length) + " défi(s) sur 5.";
-  } else if (practice) $("overP").textContent = "Bravo ! Mais tu n’étais pas connecté, donc aucun titre. Connecte-toi avec ton compte Wikimaster puis recommence.";
-  else $("overP").textContent = "Réussi, mais la base n’a pas pu valider le titre (" + (res ? "tentative refusée" : "connexion impossible") + "). Réessaie.";
+      $("overT").textContent = T("TU Y ES ARRIVÉ");
+      const c = document.createElement("div"); c.style.marginTop = ".8rem"; const cb = document.createElement("span"); cb.className = "hc-title cosmic big"; cb.textContent = "✦ " + H.loc(H.COSMIC, "title"); c.appendChild(cb); badge.appendChild(c);
+      $("overP").textContent = T("Les six défis sont tombés. Ce titre s’affiche désormais à côté de ton pseudo.");
+    } else $("overP").textContent = (res.new ? T("Nouveau titre gagné : il s’affiche maintenant à côté de ton pseudo.") : T("Titre déjà obtenu.")) + " " + T("{n} défi(s) sur {total}.", { n: res.won.length, total: H.DEFIS.length });
+  } else if (practice) $("overP").textContent = T("Bravo ! Mais tu n’étais pas connecté, donc aucun titre. Connecte-toi avec ton compte Wikimaster puis recommence.");
+  else $("overP").textContent = T("Réussi, mais la base n’a pas pu valider le titre ({why}). Réessaie.", { why: res ? T("tentative refusée") : T("connexion impossible") });
 }
 $("retry").addEventListener("click", () => begin(defi.id));
 $("toMenu").addEventListener("click", () => toMenu());
@@ -530,15 +598,15 @@ function drawPicker() {
   if (sel.value !== (equipped === null ? "auto" : equipped)) sel.value = "auto";
   const t = H.chosenTitle(wonIds, equipped), pv = $("pickPreview"); pv.textContent = "";
   if (t) { const s = document.createElement("span"); s.className = "hc-title" + (t.cosmic ? " cosmic" : ""); s.style.marginLeft = "0"; s.textContent = (t.cosmic ? "✦ " : "🔥 ") + t.short; pv.appendChild(s); }
-  else pv.textContent = "Aucun titre affiché";
+  else pv.textContent = T("Aucun titre affiché");
 }
 $("titlePick").addEventListener("change", async (e) => {
-  const v = e.target.value, msg = $("pickMsg"); msg.textContent = "Enregistrement…";
+  const v = e.target.value, msg = $("pickMsg"); msg.textContent = T("Enregistrement…");
   try {
     await HCApi.rpc("equip_title", { p_title: v === "auto" ? null : v });
-    equipped = v === "auto" ? null : v; msg.textContent = "C’est enregistré : ton titre s’affiche dans les classements.";
+    equipped = v === "auto" ? null : v; msg.textContent = T("C’est enregistré : ton titre s’affiche dans les classements.");
     if (window.HCTitles) HCTitles.load();
-  } catch (err) { msg.textContent = "Refusé : " + (err.message || err); }
+  } catch (err) { msg.textContent = T("Refusé :") + " " + (err.message || err); }
   drawPicker();
 });
 function drawMenu() {
@@ -546,27 +614,27 @@ function drawMenu() {
   H.DEFIS.forEach((d, i) => {
     const av = H.availability(d, PHOTOS), won = wonIds.includes(d.id);
     const c = document.createElement("article"); c.className = "card" + (won ? " won" : "") + (av.ok ? "" : " locked");
-    const num = document.createElement("div"); num.className = "num"; num.textContent = "Défi " + (i + 1);
-    const h = document.createElement("h3"); h.textContent = d.name;
-    const p = document.createElement("p"); p.textContent = d.rule;
-    const rw = document.createElement("div"); rw.className = "reward"; rw.append("Titre à gagner : ");
-    const tb = document.createElement("span"); tb.className = "hc-title"; tb.style.marginLeft = "0"; tb.textContent = "🔥 " + d.title; rw.appendChild(tb);
+    const num = document.createElement("div"); num.className = "num"; num.textContent = T("Défi {n}", { n: i + 1 });
+    const h = document.createElement("h3"); h.textContent = H.loc(d, "name");
+    const p = document.createElement("p"); p.textContent = H.loc(d, "rule");
+    const rw = document.createElement("div"); rw.className = "reward"; rw.append(T("Titre à gagner :") + " ");
+    const tb = document.createElement("span"); tb.className = "hc-title"; tb.style.marginLeft = "0"; tb.textContent = "🔥 " + H.loc(d, "title"); rw.appendChild(tb);
     const st = document.createElement("div"); st.className = "state";
-    st.textContent = won ? "✓ Réussi" : av.ok ? "Jamais réussi" : "Verrouillé : " + av.have + " / " + av.need + " photos dans la base";
-    const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = won ? "Rejouer" : "Affronter"; b.disabled = !av.ok;
+    st.textContent = won ? T("✓ Réussi") : av.ok ? T("Jamais réussi") : T("Verrouillé : {a} / {b} photos dans la base", { a: av.have, b: av.need });
+    const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = won ? T("Rejouer") : T("Affronter"); b.disabled = !av.ok;
     b.addEventListener("click", () => begin(d.id));
     c.append(num, h, p, rw, st, b); grid.appendChild(c);
   });
   drawPicker();
   const n = H.DEFIS.filter((d) => wonIds.includes(d.id)).length;
   $("dots").textContent = ""; for (let i = 0; i < H.DEFIS.length; i++) { const s = document.createElement("span"); s.className = "dot" + (i < n ? " on" : ""); $("dots").appendChild(s); }
-  $("cosmicState").textContent = n === H.DEFIS.length ? "Titre obtenu." : n + " / " + H.DEFIS.length + " défis réussis.";
+  $("cosmicState").textContent = n === H.DEFIS.length ? T("Titre obtenu.") : T("{n} / {total} défis réussis.", { n: n, total: H.DEFIS.length });
   const ln = $("loginNote");
-  if (!HCApi.configured) { ln.hidden = false; ln.textContent = "Base non configurée : mode entraînement uniquement."; }
-  else if (!HCApi.loggedIn()) { ln.hidden = false; ln.textContent = ""; ln.append("Tu n’es pas connecté : tu peux t’entraîner, mais aucun titre ne sera gagné. Connecte-toi avec ton compte Wikimaster sur "); const a = document.createElement("a"); a.href = WIKI_URL; a.textContent = "WikiCS"; ln.append(a, ", puis reviens ici."); }
+  if (!HCApi.configured) { ln.hidden = false; ln.textContent = T("Base non configurée : mode entraînement uniquement."); }
+  else if (!HCApi.loggedIn()) { ln.hidden = false; ln.textContent = ""; ln.append(T("Tu n’es pas connecté : tu peux t’entraîner, mais aucun titre ne sera gagné. Connecte-toi avec ton compte Wikimaster sur") + " "); const a = document.createElement("a"); a.href = WIKI_URL; a.textContent = "WikiCS"; ln.append(a, T(", puis reviens ici.")); }
   else ln.hidden = true;
   const have = H.availability(H.DEFIS[0], PHOTOS);
-  $("photoNote").textContent = PHOTOS.length ? "Photos disponibles : " + have.have + "." + (have.ok ? "" : " Il en faut 50 pour ouvrir le défi 1 : ajoute des photos, ou fais valider celles en attente.") : "Aucune photo disponible pour l’instant.";
+  $("photoNote").textContent = PHOTOS.length ? T("Photos disponibles : {n}.", { n: have.have }) + (have.ok ? "" : " " + T("Il en faut 50 pour ouvrir le défi 1 : ajoute des photos, ou fais valider celles en attente.")) : T("Aucune photo disponible pour l’instant.");
 }
 async function toMenu() {
   $("over").classList.remove("on", "win", "lose", "cosmic");
@@ -578,7 +646,11 @@ $("enter").addEventListener("click", async () => {
   Ambience.start(); paintMute(); Ambience.tension(0);   // le clic autorise le son dans le navigateur
   await toMenu();
 });
-paintMute();
+document.addEventListener("langchange", () => {
+  applyStatic(); paintMute();
+  if (!$("menu").hidden) drawMenu();
+});
+applyStatic(); paintMute();
 Promise.all([loadRemotePhotos()]).then(() => { photosReady = true; if (!$("menu").hidden) drawMenu(); });
 show("gate");
 </script>

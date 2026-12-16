@@ -80,7 +80,7 @@
       const s = document.createElement("span");
       s.className = "hc-title" + (t.cosmic ? " cosmic" : "");
       s.textContent = (t.cosmic ? "✦ " : "🔥 ") + t.short;
-      s.title = t.text + (t.cosmic ? "" : " — " + t.count + "/" + root.Hardcore.DEFIS.length + " défis Hardcore");
+      s.title = t.text + (t.cosmic ? "" : " — " + t.count + "/" + root.Hardcore.DEFIS.length + (typeof root.getLang === "function" && root.getLang() === "en" ? " Hardcore challenges" : " défis Hardcore"));
       return s;
     },
     decorate(el, pseudo) {

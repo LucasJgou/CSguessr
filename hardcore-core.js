@@ -111,13 +111,27 @@
     return run;
   }
 
+  // Version anglaise des noms, titres et règles (affichée quand la langue du site est « en » ; sinon le français ci-dessus)
+  const EN = {
+    d1: { name: "The Infernal Marathon", title: "Brazier Convict", rule: "50 photos, 7 seconds each, the photos scroll by on their own. 4900 points minimum on every photo." },
+    d3: { name: "The Frozen Map", title: "Zoomless Oracle", rule: "10 photos, 8 seconds, a map you cannot zoom. 4900 points minimum on every photo (within 2 m)." },
+    d4: { name: "The Lens of Chaos", title: "Eye of Chaos", rule: "10 photos, 10 seconds. The photo is enlarged at random on a detail. 4850 points minimum on every photo." },
+    d5: { name: "The Black Flash", title: "Lightning Retina", rule: "15 photos shown for only 0.15 seconds, wiped by a burst of static, then 10 seconds to place your point. 4875 points minimum on every photo." },
+    d6: { name: "The Cursed Hourglass", title: "Hourglass Watcher", rule: "10 photos, and time melts away each round: 12 seconds for the first, then 11, 10… down to 3 seconds for the last. 4850 points minimum on every photo." },
+    d7: { name: "The Eternal Fog", title: "Seer of the Fog", rule: "10 photos, 10 seconds. The photo is drowned in a thick blur that clears only gradually: the longer you wait, the sharper it gets, but time is running out. 4850 points minimum on every photo." },
+    cosmic: { title: "Obedient Creator of Cosmic Matter and of CSguessr", short: "Cosmic Matter", rule: "Complete all 6 challenges." },
+  };
+  const isEn = () => typeof root.getLang === "function" && root.getLang() === "en";
+  // Texte d'un défi (ou du titre ultime) dans la langue du site : loc(defi, "name" | "title" | "rule" | "short")
+  const loc = (o, f) => (isEn() && EN[o.id] && EN[o.id][f]) || o[f];
+
   // Titre affiché à côté du pseudo : le plus rare. Entrée : liste d'identifiants de défis gagnés.
   function bestTitle(won) {
     const ids = (won || []).filter((id) => defiById(id));
     if (!ids.length) return null;
-    if (DEFIS.every((d) => ids.includes(d.id))) return { id: COSMIC.id, text: COSMIC.title, short: COSMIC.short, cosmic: true, count: ids.length };
+    if (DEFIS.every((d) => ids.includes(d.id))) return { id: COSMIC.id, text: loc(COSMIC, "title"), short: loc(COSMIC, "short"), cosmic: true, count: ids.length };
     const best = DEFIS.filter((d) => ids.includes(d.id)).pop();
-    return { id: best.id, text: best.title, short: best.title, cosmic: false, count: ids.length };
+    return { id: best.id, text: loc(best, "title"), short: loc(best, "title"), cosmic: false, count: ids.length };
   }
 
   // Titre choisi par le joueur. equipped : null/« auto » = le plus rare ; « none » = aucun ; « cosmic » ou un identifiant de défi gagné.
@@ -129,18 +143,18 @@
     if (!auto) return null;
     if (equipped === COSMIC.id) return auto;   // le titre ultime n'existe que si tout est gagné : « auto » le donne déjà
     const d = equipped && ids.includes(equipped) ? defiById(equipped) : null;
-    return d ? { id: d.id, text: d.title, short: d.title, cosmic: false, count: ids.length } : auto;
+    return d ? { id: d.id, text: loc(d, "title"), short: loc(d, "title"), cosmic: false, count: ids.length } : auto;
   }
   // Choix proposés dans le sélecteur : [{ value, label }]
   function titleChoices(won) {
     const ids = (won || []).filter((id) => defiById(id));
     const out = [{ value: "auto", label: "Automatique (le plus rare)" }, { value: "none", label: "Aucun titre" }];
-    DEFIS.filter((d) => ids.includes(d.id)).forEach((d) => out.push({ value: d.id, label: d.title }));
-    if (DEFIS.every((d) => ids.includes(d.id))) out.push({ value: COSMIC.id, label: COSMIC.title });
+    DEFIS.filter((d) => ids.includes(d.id)).forEach((d) => out.push({ value: d.id, label: loc(d, "title") }));
+    if (DEFIS.every((d) => ids.includes(d.id))) out.push({ value: COSMIC.id, label: loc(COSMIC, "title") });
     return out;
   }
 
   const api = { MAX_POINTS, SCALE_M, DEFIS, COSMIC, ZOOM_SCALE, FIXED_MAP_ZOOM, defiById, minFor, secondsFor, distance, pointsFor, reachM,
-                availability, buildPhotos, createRun, bestTitle, chosenTitle, titleChoices };
+                availability, buildPhotos, createRun, bestTitle, chosenTitle, titleChoices, loc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Hardcore = api;
 })(typeof self !== "undefined" ? self : this);
