@@ -100,6 +100,9 @@
   #guess { border: 0; padding: .85rem; font: 800 1rem var(--font); background: linear-gradient(180deg,#ff6a2a,#d92a0a); color: #fff; cursor: pointer; }
   #guess:disabled { background: #2b2b2b; color: #777; cursor: not-allowed; }
   #guess.auto { display: none; }
+  #mapToggle { display: none; position: absolute; left: 8px; top: 8px; z-index: 1200; border: 1px solid #5b1a10; background: rgba(10,6,5,.9); color: #fff;
+    font: 800 .85rem var(--font); padding: .5rem .8rem; border-radius: 999px; cursor: pointer; min-height: 40px; }
+  @media (hover: none), (max-width: 760px) { #mapToggle { display: block; } }
   @media (hover: none) { #mapwrap:hover:not(.open) { width: min(340px, 46vw); height: min(240px, 32vh); } }
   #res { position: fixed; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 24px)); z-index: 710; display: none;
     background: rgba(10,6,5,.92); border: 1px solid #3a1d15; border-radius: 14px; padding: .9rem 1rem; }
@@ -186,6 +189,7 @@
 </div>
 <div id="mapwrap" hidden>
   <div id="map"></div>
+  <button id="mapToggle" type="button" aria-controls="mapwrap" aria-expanded="false"></button>
   <button id="guess" type="button" disabled data-t>Valider</button>
 </div>
 <div id="res" role="status" aria-live="polite"><h2 id="resT"></h2><p id="resP"></p><button class="btn" id="next" type="button" hidden data-t>Suite</button></div>
@@ -207,8 +211,8 @@
 <script src="config.js"></script>
 <script src="photos.js"></script>
 <script src="i18n.js"></script>
-<script src="hardcore-core.js?v=anglais"></script>
-<script src="titles.js?v=anglais"></script>
+<script src="hardcore-core.js?v=mobile-carte"></script>
+<script src="titles.js?v=mobile-carte"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -233,7 +237,7 @@ const EN = {
   "Titre ultime": "Ultimate title",
   "✦ Obédient Créateur de la Matière Cosmique et de CSguessr": "✦ Obedient Creator of Cosmic Matter and of CSguessr",
   "OÙ ÉTAIT-CE ?": "WHERE WAS IT?", "Abandonner": "Give up", "Valider": "Confirm", "Suite": "Next", "Rejouer": "Play again", "Menu des défis": "Challenge menu",
-  "Photo du campus": "Campus photo",
+  "Photo du campus": "Campus photo", "⤡ Réduire la carte": "⤡ Shrink map", "⤢ Agrandir la carte": "⤢ Enlarge map",
   "🔇 Son coupé": "🔇 Sound off", "🔊 Son": "🔊 Sound",
   "Manche {n} / {total}": "Round {n} / {total}", "entraînement": "practice", 
   "Raté : {pts} pts": "Missed: {pts} pts", "Temps écoulé": "Time's up",
@@ -390,6 +394,13 @@ map.on("click", (e) => {
   $("guess").disabled = false;
 });
 const resize = () => setTimeout(() => map.invalidateSize(), 230);
+// Mobile : pas de survol, donc un bouton pour agrandir la carte (plein écran) et la réduire pour revoir la photo
+function paintMapBtn() {
+  const open = $("mapwrap").classList.contains("open"), b = $("mapToggle");
+  b.textContent = open ? T("⤡ Réduire la carte") : T("⤢ Agrandir la carte");
+  b.setAttribute("aria-expanded", String(open));
+}
+$("mapToggle").addEventListener("click", () => { $("mapwrap").classList.toggle("open"); paintMapBtn(); resize(); });
 $("mapwrap").addEventListener("mouseenter", resize); $("mapwrap").addEventListener("mouseleave", resize);
 
 function show(name) {   // gate | menu | game
@@ -435,7 +446,7 @@ async function showRound() {
   locked = true; guess = null;
   [guessMarker, trueMarker, line].forEach((l) => l && map.removeLayer(l)); guessMarker = trueMarker = line = null;
   $("res").style.display = "none"; $("guess").disabled = true;
-  $("mapwrap").classList.remove("open");
+  $("mapwrap").classList.remove("open"); paintMapBtn();
   paintHud();
   $("photo").classList.add("hide"); $("stage").classList.remove("blank", "masked");
   const p = await ensurePhoto(run.round);
@@ -507,7 +518,7 @@ function submit() {
   if (guess) line = L.polyline([guess, [target.lat, target.lng]], { color: "#ff3b30", weight: 3, dashArray: "6 8" }).addTo(map);
   // On montre la vraie photo, entière, pour apprendre de l'erreur
   $("photo").classList.remove("hide"); $("stage").classList.remove("blank"); $("stage").classList.remove("zoomed"); $("photo").style.transform = "";
-  $("mapwrap").classList.add("open");
+  $("mapwrap").classList.add("open"); paintMapBtn();
   setTimeout(() => { map.invalidateSize(); if (defi.noZoom || !guess) map.setView([target.lat, target.lng], defi.noZoom ? H.FIXED_MAP_ZOOM : 18, { animate: false }); else map.fitBounds(L.latLngBounds([guess, [target.lat, target.lng]]), { padding: [50, 50], maxZoom: defi.maxZoom || 20 }); }, 240);
   const need = H.reachM(r.need);
   const res = $("res"); res.style.display = "block"; res.className = r.ok ? "ok" : "ko";
@@ -647,10 +658,10 @@ $("enter").addEventListener("click", async () => {
   await toMenu();
 });
 document.addEventListener("langchange", () => {
-  applyStatic(); paintMute();
+  applyStatic(); paintMute(); paintMapBtn();
   if (!$("menu").hidden) drawMenu();
 });
-applyStatic(); paintMute();
+applyStatic(); paintMute(); paintMapBtn();
 Promise.all([loadRemotePhotos()]).then(() => { photosReady = true; if (!$("menu").hidden) drawMenu(); });
 show("gate");
 </script>
