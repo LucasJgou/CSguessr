@@ -12,7 +12,8 @@
   const TEAM = [
     ["Lucas Jégou", "https://www.linkedin.com/in/lucas-j%C3%A9gou-27ba2831a/"],
     ["Roman Joly", "https://www.linkedin.com/in/roman-joly-0a357444b/"],
-    ["Maxime Maygnan", "https://www.linkedin.com/in/maxime-maygnan-412047436/"]
+    ["Maxime Maygnan", "https://www.linkedin.com/in/maxime-maygnan-412047436/"],
+    ["Nathanael Delagrange", "https://www.linkedin.com/in/nathanael-delagrange?utm_source=share_via&utm_content=profile&utm_medium=member_ios", "contrib"]
   ];
   // [nom, url, description FR, description EN]
   const TOOLS = [
@@ -34,6 +35,7 @@
       intro: INFO.name + " est le GeoGuessr du campus de CentraleSupélec : retrouve sur la carte l’endroit où la photo a été prise et grimpe au classement. Les parties te font gagner des jetons pour WikiCS.",
       founders: "Les fondateurs",
       role: "Cofondateur",
+      contrib: "Contributeur",
       contact: "Une question, une idée, une photo à signaler ? Écris-nous sur LinkedIn.",
       tools: "Outils et ressources",
       data: "Contenus et données",
@@ -49,6 +51,7 @@
       intro: INFO.name + " is the GeoGuessr of the CentraleSupélec campus: find on the map where the photo was taken and climb the leaderboard. Your games earn you tokens for WikiCS.",
       founders: "The founders",
       role: "Co-founder",
+      contrib: "Contributor",
       contact: "A question, an idea, a photo to report? Write to us on LinkedIn.",
       tools: "Tools and resources",
       data: "Content and data",
@@ -99,9 +102,9 @@ dialog.credits::backdrop{background:rgba(0,0,0,.65)}
     body.append(h("p", "", t("intro")));
 
     body.append(h("h3", "", t("founders")));
-    TEAM.forEach(([name, url]) => {
+    TEAM.forEach(([name, url, kind]) => {
       const row = h("div", "row"), who = h("div");
-      who.append(h("strong", "", name), h("small", "", t("role")));
+      who.append(h("strong", "", name), h("small", "", t(kind || "role")));
       row.append(who, ext("LinkedIn", url, "pill2")); body.append(row);
     });
     body.append(h("p", "", t("contact")));
