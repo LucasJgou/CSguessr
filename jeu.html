@@ -398,10 +398,11 @@
 <script src="credits.js"></script>
 <script src="claim.js"></script>
 <script src="history.js"></script>
+<script src="secure.js?v=securite"></script>
 <script src="quests.js"></script>
 <script src="icons.js"></script>
-<script src="hardcore-core.js?v=mobile-carte"></script>
-<script src="titles.js?v=mobile-carte"></script>
+<script src="hardcore-core.js?v=securite"></script>
+<script src="titles.js?v=securite"></script>
 <script src="photos.js"></script>
 <script>
 /* ============ À MODIFIER ============ */
@@ -579,6 +580,7 @@ function showEmpty() {
 function newGame() {
   order = Picker.pick(PHOTOS, Math.min(ROUNDS, PHOTOS.length));   // chaque photo est montrée une fois avant que l'une revienne (picker.js)
   round = 0; total = 0;
+  Sec.reset(MODE === "multi" ? null : MODE);   // partie vérifiée par la base (secure.js)
   startRound();
 }
 
@@ -625,6 +627,7 @@ function validate() {
   const d = guess ? distance(guess, target) : null;
   const pts = guess ? Math.round(MAX_POINTS * Math.exp(-d / SCALE_M)) : 0;
   total += pts;
+  Sec.log(target.file, guess);   // la base recalculera les points à partir de ce clic
   // Historique du joueur connecté (progression.html) : sans effet s'il n'est pas connecté
   if (MODE !== "multi" && typeof History !== "undefined") History.record({ mode: MODE, file: target.file, target, guess, distance: d, points: pts });
   result = { d, pts, last: round === order.length - 1, timeout: !guess };
@@ -747,7 +750,7 @@ $("pseudoForm").addEventListener("submit", async (e) => {
   $("saveBtn").disabled = true; $("saveBtn").textContent = tr("end.saving");
   const ratio = total / (MAX_POINTS * order.length);
   try {
-    const { rank, total: nb, best } = await Board.submit(pseudo, total);
+    const { rank, total: nb, best } = await Board.submit(pseudo, total, Sec);
     endInfo = { rank, nb, ratio, best, score: total };
   } catch (err) {
     console.error(err);

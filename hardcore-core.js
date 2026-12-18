@@ -89,9 +89,13 @@
   }
 
   // Une tentative : on enchaîne les manches jusqu'à une réussite totale ou au premier point sous le seuil.
+  // Clé d'une photo côté base : « photos/photo_N.jpg » (locale) ou chemin dans le stockage (photo ajoutée par un joueur)
+  const MARK = "/storage/v1/object/public/photos/";
+  const photoKey = (file) => { const i = String(file).indexOf(MARK); return i < 0 ? String(file) : String(file).slice(i + MARK.length); };
+
   function createRun(defi, pool, rnd, fixed) {
     const photos = buildPhotos(defi, pool, rnd, fixed);
-    const run = { defi, photos, round: 0, points: [], status: "playing", failedAt: null };
+    const run = { defi, photos, round: 0, points: [], log: [], status: "playing", failedAt: null };
     run.current = () => photos[run.round];
     // guess = {lat, lng} ou null (temps écoulé sans point placé : 0 point, donc échec)
     run.submit = (guess) => {
@@ -100,6 +104,8 @@
       const d = guess ? distance(guess, target) : null;
       const pts = guess ? pointsFor(d) : 0;
       run.points.push(pts);
+      // Preuve envoyée à la base, qui recalcule les points elle-même : photo + endroit cliqué (jamais le score)
+      run.log.push({ f: photoKey(target.file), lat: guess ? guess.lat : null, lng: guess ? guess.lng : null });
       const need = minFor(defi, run.round);
       const ok = pts >= need;
       const last = run.round === photos.length - 1;
@@ -155,6 +161,6 @@
   }
 
   const api = { MAX_POINTS, SCALE_M, DEFIS, COSMIC, ZOOM_SCALE, FIXED_MAP_ZOOM, defiById, minFor, secondsFor, distance, pointsFor, reachM,
-                availability, buildPhotos, createRun, bestTitle, chosenTitle, titleChoices, loc };
+                availability, buildPhotos, createRun, bestTitle, chosenTitle, titleChoices, loc, photoKey };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Hardcore = api;
 })(typeof self !== "undefined" ? self : this);

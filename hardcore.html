@@ -211,8 +211,8 @@
 <script src="config.js"></script>
 <script src="photos.js"></script>
 <script src="i18n.js"></script>
-<script src="hardcore-core.js?v=mobile-carte"></script>
-<script src="titles.js?v=mobile-carte"></script>
+<script src="hardcore-core.js?v=securite"></script>
+<script src="titles.js?v=securite"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -576,7 +576,7 @@ async function endAttempt(kind, r) {
   Ambience.stinger("win"); over.classList.add("win");
   $("overT").textContent = T("DÉFI RÉUSSI");
   let res = null;
-  if (runId) { try { res = await HCApi.rpc("hardcore_finish", { p_run: runId, p_points: run.points }); } catch (e) { console.error(e); } }
+  if (runId) { try { res = await HCApi.rpc("hardcore_finish_v2", { p_run: runId, p_rounds: run.log }); } catch (e) { console.error(e); } }
   if (res && res.ok) {
     wonIds = res.won || wonIds;
     const b = document.createElement("span"); b.className = "hc-title big"; b.textContent = "🔥 " + H.loc(defi, "title"); badge.appendChild(b);

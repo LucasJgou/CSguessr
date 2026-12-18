@@ -74,13 +74,17 @@ const makeScoreboard = (opts) => {
   }
 
   // Enregistre le score et renvoie { rank, total, best } : rang du joueur d'après SON MEILLEUR score, parmi tous les joueurs
-  async function submit(pseudo, score) {
+  async function submit(pseudo, score, proof) {
     pseudo = String(pseudo).trim().slice(0, 16);
     score = Math.max(0, Math.round(score));
     if (!remote) {
       const list = readAll();
       list.push({ pseudo, score, t: Date.now(), ...(weekly ? { w: Weekly.weekStart() } : {}) });
       writeLocal(list);
+    } else if (proof && proof.active()) {
+      // Partie vérifiée : on envoie les clics, la base recalcule le score (voir secure.js) et c'est ce score-là qui compte
+      const res = await proof.finish();
+      score = res.score;
     } else {
       // Seuls les comptes enregistrent un score, sous leur pseudo de compte (choisi par la base, pas par le navigateur)
       let s = SESSION();

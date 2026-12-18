@@ -12,12 +12,7 @@
     } catch {}   // une erreur ne doit jamais gêner la partie
   }
   const start = () => {
-    const end = window.showEnd;
-    if (typeof end === "function") window.showEnd = function () {
-      const r = end.apply(this, arguments);
-      record(new URLSearchParams(location.search).get("mode") === "competitive" ? "competitive" : "solo", typeof total === "number" ? total : 0);
-      return r;
-    };
+    // Parties classique et compétitive : enregistrées par la base elle-même (game_finish / claim_game_tokens), score vérifié
     const multi = window.wikiGameEnd;
     if (typeof multi === "function") window.wikiGameEnd = function (score) {
       record("multi", score);

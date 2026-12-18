@@ -64,6 +64,7 @@
     if (!ok || !getS() || !profile) return Promise.resolve(null);
     const p = (async () => {
       try {
+        if (window.Sec && Sec.active()) return await Sec.claim();   // partie vérifiée : jetons calculés par la base
         const r = await rest("/rest/v1/rpc/claim_tokens", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_score: Math.round(score) }) });
         return r.ok ? await r.json() : null;
       } catch { return null; }
@@ -267,7 +268,7 @@
       endScore = Math.min(Math.max(Math.round(score) || 0, 0), 25000); endResult = undefined; claiming = false;
       renderEnd(); claimEnd();
     }
-    window.wikiGameEnd = (score, anchor) => { gameId++; endGame(score, anchor); };
+    window.wikiGameEnd = (score, anchor) => { gameId++; if (window.Sec) Sec.reset(null); endGame(score, anchor); };   // multijoueur : pas de partie vérifiée
 
     hook("newGame", () => { gameId++; endScore = null; endResult = undefined; claiming = false; renderEnd(); });
     hook("showEnd", () => {
