@@ -92,6 +92,9 @@
         <button type="submit">Chercher</button>
       </form>
       <div class="grid" id="pResults"></div>
+      <h2 style="font-size:1.2rem;margin:1.2rem 0 .3rem">⚠️ Comptes suspects</h2>
+      <p class="empty" style="margin:.2rem 0 .6rem">Joueurs qui cliquent à moins de 30 cm de la cible : au moins 3 manches dans une même partie, ou 6 sur 7 jours. Un humain n’y arrive presque jamais.</p>
+      <div class="grid" id="pSuspects"></div>
       <h2 style="font-size:1.2rem;margin:1.5rem 0 .5rem">Comptes bannis</h2>
       <div class="grid" id="pBanned"></div>
     </section>
@@ -222,6 +225,7 @@ function playerCard(p, onChange) {
   const name = document.createElement("b"); name.textContent = p.pseudo; name.style.fontSize = "1.1rem";
   info.append(name);
   const lines = [];
+  if (p.precise_rounds != null) lines.push(p.precise_rounds + " manche(s) à moins de 30 cm sur " + p.games + " partie(s) (jusqu’à " + p.best_game + " dans une même partie), dernière le " + new Date(p.last_at).toLocaleString("fr-FR"));
   if (p.best_solo != null || p.best_comp != null) lines.push("Meilleurs scores : classique " + (p.best_solo ?? "–") + ", compétitif " + (p.best_comp ?? "–"));
   if (p.banned || p.banned_at) lines.push("🚫 Banni" + (p.reason ? " : " + p.reason : ""));
   if (p.banned_at) lines.push("Le " + new Date(p.banned_at).toLocaleString("fr-FR") + (p.banned_by ? " par " + p.banned_by : ""));
@@ -246,7 +250,18 @@ function playerCard(p, onChange) {
   return card;
 }
 
+async function loadSuspects() {
+  try {
+    const rows = await rpc("mod_suspects");
+    $("tabPlayers").textContent = rows.length ? "Joueurs ⚠ " + rows.length : "Joueurs";
+    $("pSuspects").textContent = "";
+    if (!rows.length) { const e = document.createElement("p"); e.className = "empty"; e.textContent = "Aucun compte suspect."; $("pSuspects").append(e); return; }
+    rows.forEach((p) => $("pSuspects").append(playerCard(p, refreshPlayers)));
+  } catch (e) { if (e.message !== "session") $("pSuspects").textContent = "Détection indisponible : " + e.message; }
+}
+
 async function loadBanned() {
+  loadSuspects();
   try {
     const rows = await rpc("mod_banned_list");
     $("pBanned").textContent = "";
@@ -273,7 +288,7 @@ async function refreshPlayers() {
 }
 $("pSearch").addEventListener("submit", (e) => { e.preventDefault(); searchPlayers(); });
 
-function enter() { $("login").style.display = "none"; $("panel").style.display = ""; setView(view); }
+function enter() { $("login").style.display = "none"; $("panel").style.display = ""; setView(view); loadSuspects(); }
 
 function tiles() {
   const ign = L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",

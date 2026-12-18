@@ -19,7 +19,7 @@
   async function authCall(path, body) {
     const r = await fetch(root + "/auth/v1/" + path, { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
-    if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "HTTP " + r.status);
+    if (!r.ok) throw new Error(/banned/i.test(JSON.stringify(j)) ? "Ce compte est suspendu." : (j.error_description || j.msg || j.message || "HTTP " + r.status));
     return j;
   }
   async function token() {
@@ -51,7 +51,7 @@
     if (!ok || !s) return;
     try {
       const r = await rest("/rest/v1/profiles?select=pseudo,tokens&id=eq." + s.id);
-      if (r.status === 401) { setS(null); return; }
+      if (r.status === 401 || r.status === 403) { setS(null); return; }   // session expirée, ou compte suspendu : déconnexion
       if (!r.ok) return;
       profile = (await r.json())[0] || null;
       noProfile = !profile;

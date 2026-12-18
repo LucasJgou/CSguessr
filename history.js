@@ -18,7 +18,7 @@ const History = (() => {
   async function authCall(path, body) {
     const r = await fetch(root + "/auth/v1/" + path, { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
-    if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "HTTP " + r.status);
+    if (!r.ok) throw new Error(/banned/i.test(JSON.stringify(j)) ? "Ce compte est suspendu." : (j.error_description || j.msg || j.message || "HTTP " + r.status));
     return j;
   }
   async function token() {
