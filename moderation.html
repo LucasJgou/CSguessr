@@ -59,7 +59,7 @@
 <body>
 <main>
   <a href="index.html">Retour à l’accueil</a>
-  <h1>Modération des photos</h1>
+  <h1>Modération</h1>
   <div id="msg" role="status" aria-live="polite"></div>
 
   <section id="login" class="box">
@@ -77,12 +77,24 @@
       <button class="tab" id="tabPending" type="button" aria-pressed="true">En attente</button>
       <button class="tab ghost" id="tabApproved" type="button" aria-pressed="false">Validées</button>
       <button class="tab ghost" id="tabStats" type="button" aria-pressed="false">Statistiques</button>
+      <button class="tab ghost" id="tabPlayers" type="button" aria-pressed="false">Joueurs</button>
       <span class="sp" id="count"></span>
       <button class="ghost" id="reload" type="button">Actualiser</button>
       <button class="ghost" id="logout" type="button">Se déconnecter</button>
     </div>
     <div class="grid" id="list"></div>
     <p style="text-align:center"><button class="ghost" id="moreBtn" type="button" hidden>Charger plus de photos</button></p>
+    <section id="players" hidden>
+      <p class="empty">Cherche un joueur par son pseudo. Bannir un compte retire tous ses scores des classements, l’empêche de se connecter et d’en enregistrer d’autres. « Réintégrer » annule tout et rétablit ses scores.</p>
+      <form class="bar" id="pSearch" role="search">
+        <label for="pQuery" style="margin:0">Pseudo</label>
+        <input id="pQuery" type="search" minlength="2" maxlength="16" autocomplete="off" placeholder="au moins 2 lettres" style="padding:.7rem;border-radius:10px;border:2px solid var(--line);font:600 1rem var(--font);min-height:44px">
+        <button type="submit">Chercher</button>
+      </form>
+      <div class="grid" id="pResults"></div>
+      <h2 style="font-size:1.2rem;margin:1.5rem 0 .5rem">Comptes bannis</h2>
+      <div class="grid" id="pBanned"></div>
+    </section>
     <section id="stats" hidden>
       <p class="empty" id="statsNote"></p>
       <div class="bar"><label for="sort" style="margin:0">Trier par</label>
@@ -138,19 +150,21 @@ $("loginForm").addEventListener("submit", async (e) => {
 });
 
 $("logout").addEventListener("click", () => showLogin("Déconnecté."));
-$("reload").addEventListener("click", () => (view === "stats" ? loadStats() : load()));
+$("reload").addEventListener("click", () => (view === "players" ? loadBanned() : view === "stats" ? loadStats() : load()));
 $("tabPending").addEventListener("click", () => setView("pending"));
 $("tabApproved").addEventListener("click", () => setView("approved"));
 $("tabStats").addEventListener("click", () => setView("stats"));
+$("tabPlayers").addEventListener("click", () => setView("players"));
 
 function setView(v) {
   view = v;
-  [["Pending", "pending"], ["Approved", "approved"], ["Stats", "stats"]].forEach(([n, k]) => {
+  [["Pending", "pending"], ["Approved", "approved"], ["Stats", "stats"], ["Players", "players"]].forEach(([n, k]) => {
     $("tab" + n).setAttribute("aria-pressed", v === k);
     $("tab" + n).classList.toggle("ghost", v !== k);
   });
-  const stats = v === "stats";
-  $("stats").hidden = !stats; $("list").hidden = stats;
+  const stats = v === "stats", players = v === "players";
+  $("players").hidden = !players; $("stats").hidden = !stats; $("list").hidden = stats || players;
+  if (players) { $("moreBtn").hidden = true; $("count").textContent = ""; say(""); loadBanned(); return; }
   if (stats) { $("moreBtn").hidden = true; $("count").textContent = ""; loadStats(); } else load();
 }
 
@@ -192,6 +206,72 @@ function drawStats() {
   });
 }
 $("sort").addEventListener("change", drawStats);
+
+// ---------- Joueurs : bannir / réintégrer (fonctions SQL mod_*, réservées aux modérateurs) ----------
+async function rpc(name, body) {
+  const r = await api("/rest/v1/rpc/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (r.status === 401) { showLogin("Session expirée, reconnecte-toi."); throw new Error("session"); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && (j.message || j.hint)) || ("HTTP " + r.status));
+  return j;
+}
+
+function playerCard(p, onChange) {
+  const card = document.createElement("article"); card.className = "card";
+  const info = document.createElement("div"); info.className = "info";
+  const name = document.createElement("b"); name.textContent = p.pseudo; name.style.fontSize = "1.1rem";
+  info.append(name);
+  const lines = [];
+  if (p.best_solo != null || p.best_comp != null) lines.push("Meilleurs scores : classique " + (p.best_solo ?? "–") + ", compétitif " + (p.best_comp ?? "–"));
+  if (p.banned || p.banned_at) lines.push("🚫 Banni" + (p.reason ? " : " + p.reason : ""));
+  if (p.banned_at) lines.push("Le " + new Date(p.banned_at).toLocaleString("fr-FR") + (p.banned_by ? " par " + p.banned_by : ""));
+  lines.forEach((t) => { const d = document.createElement("div"); d.textContent = t; info.append(d); });
+  const actions = document.createElement("div"); actions.className = "actions";
+  if (p.banned || p.banned_at) {
+    actions.append(btn("Réintégrer", "good", async (b) => {
+      b.disabled = true;
+      try { const r = await rpc("mod_unban", { p_user: p.user_id }); say(r.pseudo + " est réintégré (" + r.scores_retablis + " scores rétablis).", true); await onChange(); }
+      catch (e) { if (e.message !== "session") say("Échec : " + e.message, false); b.disabled = false; }
+    }));
+  } else {
+    actions.append(btn("Bannir", "bad", async (b) => {
+      const reason = prompt("Bannir « " + p.pseudo + " » ?\nSes scores seront retirés des classements et il ne pourra plus se connecter.\n\nMotif (facultatif) :", "");
+      if (reason === null) return;
+      b.disabled = true;
+      try { const r = await rpc("mod_ban", { p_user: p.user_id, p_reason: reason }); say(r.pseudo + " est banni (" + r.scores_retires + " scores retirés).", true); await onChange(); }
+      catch (e) { if (e.message !== "session") say("Échec : " + e.message, false); b.disabled = false; }
+    }));
+  }
+  card.append(info, actions);
+  return card;
+}
+
+async function loadBanned() {
+  try {
+    const rows = await rpc("mod_banned_list");
+    $("pBanned").textContent = "";
+    if (!rows.length) { const e = document.createElement("p"); e.className = "empty"; e.textContent = "Aucun compte banni."; $("pBanned").append(e); return; }
+    rows.forEach((p) => $("pBanned").append(playerCard(p, refreshPlayers)));
+  } catch (e) { if (e.message !== "session") say("Chargement impossible : " + e.message + (/mod_banned_list|404/.test(e.message) ? " (moderation_bannir.sql n’a pas été exécuté ?)" : ""), false); }
+}
+
+async function searchPlayers() {
+  const q = $("pQuery").value.trim();
+  $("pResults").textContent = "";
+  if (q.length < 2) return say("Écris au moins 2 lettres.", false);
+  say("Recherche…");
+  try {
+    const rows = await rpc("mod_find_players", { p_query: q });
+    say(rows.length ? "" : "Aucun joueur trouvé.");
+    rows.forEach((p) => $("pResults").append(playerCard(p, refreshPlayers)));
+  } catch (e) { if (e.message !== "session") say("Recherche impossible : " + e.message, false); }
+}
+async function refreshPlayers() {
+  const note = [$("msg").textContent, $("msg").style.color];
+  await loadBanned(); if ($("pQuery").value.trim().length >= 2) await searchPlayers();
+  $("msg").textContent = note[0]; $("msg").style.color = note[1];
+}
+$("pSearch").addEventListener("submit", (e) => { e.preventDefault(); searchPlayers(); });
 
 function enter() { $("login").style.display = "none"; $("panel").style.display = ""; setView(view); }
 
