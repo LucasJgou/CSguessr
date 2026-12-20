@@ -20,46 +20,88 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#10252d; --paper:#f5f6f2; --line:#c9d0cb; --signal:#f0b429; --good:#2f9e6b; --bad:#d2493f;
+  :root { --ink:#0d1f26; --ink2:#14303a; --paper:#f5f6f2; --line:#c9d0cb; --signal:#f0b429; --good:#2f9e6b; --bad:#d2493f; --warn:#e08a00;
           --font:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: var(--font); background: var(--ink); color: var(--paper); min-height: 100vh; }
-  main { max-width: 1000px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 40px; }
-  h1 { font-size: 1.7rem; font-weight: 800; margin: .5rem 0 1rem; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: var(--font); background: radial-gradient(1200px 600px at 10% -10%, #1b3d4a 0%, var(--ink) 55%) fixed; color: var(--paper); min-height: 100vh; }
+  main { max-width: 1040px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 56px; }
+  header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; margin: .4rem 0 .6rem; }
+  h1 { font-size: 1.8rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
   a { color: var(--signal); }
-  .box { background: rgba(255,255,255,.06); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
+  .box { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 1.2rem; margin-bottom: 1rem; max-width: 480px; }
   label { display: block; font-weight: 600; margin: .8rem 0 .3rem; }
-  input[type=email], input[type=password] { width: 100%; max-width: 380px; padding: .75rem; border-radius: 10px; border: 2px solid var(--line); font: 600 1rem var(--font); background: #fff; color: var(--ink); }
-  button { font: 800 .95rem var(--font); border: 0; border-radius: 10px; padding: .7rem 1rem; cursor: pointer; background: var(--signal); color: var(--ink); }
-  button.ghost { background: rgba(255,255,255,.12); color: var(--paper); }
+  input[type=email], input[type=password] { width: 100%; padding: .75rem; border-radius: 10px; border: 2px solid var(--line); font: 600 1rem var(--font); background: #fff; color: var(--ink); }
+  button { font: 800 .95rem var(--font); border: 0; border-radius: 10px; padding: .7rem 1.1rem; cursor: pointer; background: var(--signal); color: var(--ink); transition: transform .06s, filter .15s; }
+  button:hover:not(:disabled) { filter: brightness(1.07); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button.ghost { background: rgba(255,255,255,.1); color: var(--paper); }
   button.good { background: var(--good); color: #fff; }
   button.bad { background: var(--bad); color: #fff; }
   button:disabled { opacity: .5; cursor: wait; }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
-  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
-  .bar .sp { flex: 1; }
-  .tab[aria-pressed=true] { background: var(--signal); color: var(--ink); }
-  .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
-  .card { background: var(--paper); color: var(--ink); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
-  .card img { width: 100%; height: 260px; object-fit: cover; display: block; background: #0a1a20; }
-  .card .map { height: 240px; }
-  .card .info { padding: .75rem 1rem 0; font-size: .9rem; color: #3b4c47; }
-  .card .info b { color: var(--ink); }
-  .card .actions { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem 1rem; }
-  .moved { color: #a05a00; font-weight: 700; }
-  #msg { margin: .5rem 0 1rem; font-weight: 600; min-height: 1.4em; }
-  .empty { color: #c3cec9; padding: 1rem 0; }
-  select { min-height: 48px; padding: .6rem; border-radius: 10px; border: 2px solid var(--line); font: 600 1rem var(--font); background: #fff; color: var(--ink); }
-  .card.stat img { height: 180px; }
-  .card.stat dl { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; margin: 0; padding: .75rem 1rem 1rem; }
-  .card.stat dt { color: #3b4c47; } .card.stat dd { margin: 0; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
   button, select { min-height: 44px; }
+
+  /* Barre d'outils collée en haut : les onglets restent accessibles pendant le défilement */
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+  .bar .sp { flex: 1; color: #c3cec9; font-weight: 600; font-size: .92rem; }
+  #panel > .bar { position: sticky; top: 0; z-index: 500; margin: 0 -16px 1rem; padding: .6rem 16px; background: rgba(13,31,38,.88); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,.08); }
+  .tab { border-radius: 999px; }
+  .tab[aria-pressed=true] { background: var(--signal); color: var(--ink); }
+  .tab .n { display: inline-block; min-width: 1.4em; margin-left: .35rem; padding: 0 .4em; border-radius: 999px; background: rgba(0,0,0,.25); font-size: .8rem; line-height: 1.5; }
+  .tab[aria-pressed=true] .n { background: rgba(0,0,0,.18); }
+  .tab .n[hidden] { display: none; }
+  .tab .n.alert { background: var(--bad); color: #fff; }
+
+  /* Cartes : une par ligne, photo et carte côte à côte pour vérifier d'un coup d'œil */
+  .grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+  .card { background: var(--paper); color: var(--ink); border-radius: 18px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; box-shadow: 0 6px 24px rgba(0,0,0,.28); border-left: 6px solid var(--signal); }
+  .card > a, .card > .map { min-height: 280px; }
+  .card img { width: 100%; height: 100%; min-height: 280px; object-fit: cover; display: block; background: #0a1a20; }
+  .card .map { height: 100%; min-height: 280px; }
+  .card .info { grid-column: 1 / -1; margin: 0; padding: .8rem 1.1rem 0; font-size: .92rem; color: #3b4c47; line-height: 1.5; }
+  .card .info b { color: var(--ink); }
+  .card .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; padding: .8rem 1.1rem 1.1rem; }
+  .card .actions button { flex: 1 1 140px; min-height: 48px; }
+  .card .actions button.bad { background: transparent; color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
+  .card .actions button.bad:hover:not(:disabled) { background: var(--bad); color: #fff; }
+  .moved { color: #a05a00; font-weight: 700; }
+  #msg { margin: .3rem 0 .8rem; font-weight: 600; min-height: 1.4em; }
+  .empty { color: #c3cec9; padding: .6rem 0; }
+  select, input[type=search] { min-height: 44px; padding: .6rem; border-radius: 10px; border: 2px solid var(--line); font: 600 1rem var(--font); background: #fff; color: var(--ink); }
+  h2.sec { font-size: 1.15rem; margin: 1.6rem 0 .3rem; }
+  h2.sec.warn { color: #ffcf6b; }
+
+  /* Statistiques */
+  .grid.stats { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .card.stat { display: flex; flex-direction: column; border-left-color: #5a7f8c; }
+  .card.stat img { height: 180px; min-height: 0; }
+  .card.stat dl { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; margin: 0; padding: .75rem 1rem 1rem; }
+  .card.stat dt { color: #3b4c47; } .card.stat dd { margin: 0; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Joueurs : fiches compactes */
+  .grid.players { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+  .grid.players .card { display: flex; flex-direction: column; border-left-color: #5a7f8c; }
+  .grid.players .card.suspect { border-left-color: var(--warn); }
+  .grid.players .card.banned { border-left-color: var(--bad); background: #f7ecea; }
+  .grid.players .card .info { padding-top: 1rem; }
+  .chip { display: inline-block; margin: 0 .35rem .2rem 0; padding: .1rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 800; background: #e3e9e5; color: #2b3a35; }
+  .chip.warn { background: #ffe7b8; color: #7a4a00; } .chip.bad { background: #f6d2ce; color: #8c2a22; }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 1.5rem; }
+    .card { grid-template-columns: 1fr; }
+    .card > a, .card > .map, .card img { min-height: 220px; height: 220px; }
+    #panel > .bar { position: static; backdrop-filter: none; }
+    .bar .sp { flex-basis: 100%; order: 9; }
+    .tab { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 </head>
 <body>
 <main>
-  <a href="index.html">Retour à l’accueil</a>
-  <h1>Modération</h1>
+  <header class="top"><h1>Modération</h1><a href="index.html">← Retour à l’accueil</a></header>
   <div id="msg" role="status" aria-live="polite"></div>
 
   <section id="login" class="box">
@@ -74,10 +116,10 @@
 
   <section id="panel" style="display:none">
     <div class="bar">
-      <button class="tab" id="tabPending" type="button" aria-pressed="true">En attente</button>
+      <button class="tab" id="tabPending" type="button" aria-pressed="true">En attente<span class="n" id="nPending" hidden></span></button>
       <button class="tab ghost" id="tabApproved" type="button" aria-pressed="false">Validées</button>
       <button class="tab ghost" id="tabStats" type="button" aria-pressed="false">Statistiques</button>
-      <button class="tab ghost" id="tabPlayers" type="button" aria-pressed="false">Joueurs</button>
+      <button class="tab ghost" id="tabPlayers" type="button" aria-pressed="false">Joueurs<span class="n alert" id="nSuspects" hidden></span></button>
       <span class="sp" id="count"></span>
       <button class="ghost" id="reload" type="button">Actualiser</button>
       <button class="ghost" id="logout" type="button">Se déconnecter</button>
@@ -88,21 +130,21 @@
       <p class="empty">Cherche un joueur par son pseudo. Bannir un compte retire tous ses scores des classements, l’empêche de se connecter et d’en enregistrer d’autres. « Réintégrer » annule tout et rétablit ses scores.</p>
       <form class="bar" id="pSearch" role="search">
         <label for="pQuery" style="margin:0">Pseudo</label>
-        <input id="pQuery" type="search" minlength="2" maxlength="16" autocomplete="off" placeholder="au moins 2 lettres" style="padding:.7rem;border-radius:10px;border:2px solid var(--line);font:600 1rem var(--font);min-height:44px">
+        <input id="pQuery" type="search" minlength="2" maxlength="16" autocomplete="off" placeholder="au moins 2 lettres" >
         <button type="submit">Chercher</button>
       </form>
-      <div class="grid" id="pResults"></div>
-      <h2 style="font-size:1.2rem;margin:1.2rem 0 .3rem">⚠️ Comptes suspects</h2>
+      <div class="grid players" id="pResults"></div>
+      <h2 class="sec warn">⚠️ Comptes suspects</h2>
       <p class="empty" style="margin:.2rem 0 .6rem">Joueurs qui cliquent à moins de 30 cm de la cible : au moins 3 manches dans une même partie, ou 6 sur 7 jours. Un humain n’y arrive presque jamais.</p>
-      <div class="grid" id="pSuspects"></div>
-      <h2 style="font-size:1.2rem;margin:1.5rem 0 .5rem">Comptes bannis</h2>
-      <div class="grid" id="pBanned"></div>
+      <div class="grid players" id="pSuspects"></div>
+      <h2 class="sec">Comptes bannis</h2>
+      <div class="grid players" id="pBanned"></div>
     </section>
     <section id="stats" hidden>
       <p class="empty" id="statsNote"></p>
       <div class="bar"><label for="sort" style="margin:0">Trier par</label>
         <select id="sort"><option value="hard">Les plus difficiles (écart moyen)</option><option value="easy">Les plus faciles</option><option value="plays">Les plus jouées</option><option value="few">Les moins jouées</option><option value="timeouts">Temps écoulés</option></select></div>
-      <div class="grid" id="statsList"></div>
+      <div class="grid stats" id="statsList"></div>
     </section>
   </section>
 </main>
@@ -222,12 +264,15 @@ async function rpc(name, body) {
 function playerCard(p, onChange) {
   const card = document.createElement("article"); card.className = "card";
   const info = document.createElement("div"); info.className = "info";
-  const name = document.createElement("b"); name.textContent = p.pseudo; name.style.fontSize = "1.1rem";
-  info.append(name);
+  const name = document.createElement("b"); name.textContent = p.pseudo; name.style.fontSize = "1.15rem";
+  info.append(name, " ");
+  const chip = (t, c) => { const e = document.createElement("span"); e.className = "chip " + c; e.textContent = t; info.append(e); };
+  if (p.banned || p.banned_at) { card.classList.add("banned"); chip("Banni", "bad"); }
+  else if (p.precise_rounds != null) { card.classList.add("suspect"); chip("Suspect", "warn"); }
   const lines = [];
   if (p.precise_rounds != null) lines.push(p.precise_rounds + " manche(s) à moins de 30 cm sur " + p.games + " partie(s) (jusqu’à " + p.best_game + " dans une même partie), dernière le " + new Date(p.last_at).toLocaleString("fr-FR"));
   if (p.best_solo != null || p.best_comp != null) lines.push("Meilleurs scores : classique " + (p.best_solo ?? "–") + ", compétitif " + (p.best_comp ?? "–"));
-  if (p.banned || p.banned_at) lines.push("🚫 Banni" + (p.reason ? " : " + p.reason : ""));
+  if ((p.banned || p.banned_at) && p.reason) lines.push("Motif : " + p.reason);
   if (p.banned_at) lines.push("Le " + new Date(p.banned_at).toLocaleString("fr-FR") + (p.banned_by ? " par " + p.banned_by : ""));
   lines.forEach((t) => { const d = document.createElement("div"); d.textContent = t; info.append(d); });
   const actions = document.createElement("div"); actions.className = "actions";
@@ -253,7 +298,7 @@ function playerCard(p, onChange) {
 async function loadSuspects() {
   try {
     const rows = await rpc("mod_suspects");
-    $("tabPlayers").textContent = rows.length ? "Joueurs ⚠ " + rows.length : "Joueurs";
+    $("nSuspects").hidden = !rows.length; $("nSuspects").textContent = "⚠ " + rows.length; $("tabPlayers").title = rows.length ? rows.length + " compte(s) suspect(s)" : "";
     $("pSuspects").textContent = "";
     if (!rows.length) { const e = document.createElement("p"); e.className = "empty"; e.textContent = "Aucun compte suspect."; $("pSuspects").append(e); return; }
     rows.forEach((p) => $("pSuspects").append(playerCard(p, refreshPlayers)));
@@ -300,8 +345,10 @@ function tiles() {
 const PAGE = 20;
 let offset = 0, total = null;
 
+function pendingBadge(n) { $("nPending").hidden = n == null || n <= 0; $("nPending").textContent = n; }
 function updateCount() {
   const shown = $("list").querySelectorAll(".card").length;
+  if (view === "pending" && total !== null) pendingBadge(total);
   const label = view === "pending" ? "en attente" : "validée(s)";
   $("count").textContent = shown ? (total !== null ? shown + " / " + total : shown) + " " + label : "";
   $("moreBtn").hidden = !shown || (total !== null ? offset >= total : shown % PAGE !== 0);
@@ -331,7 +378,7 @@ async function load(reset = true) {
       d.textContent = view === "pending"
         ? "Aucune photo en attente. (Si tu sais qu’il y en a, vérifie que moderation.sql a été exécuté avec ton adresse e-mail.)"
         : "Aucune photo validée.";
-      $("list").appendChild(d); $("count").textContent = ""; return;
+      $("list").appendChild(d); $("count").textContent = ""; if (view === "pending") pendingBadge(0); return;
     }
     rows.forEach(addCard);
     offset += rows.length;
