@@ -110,11 +110,11 @@ test("défi 4 : zoom aléatoire borné (15 à 85 %) sur chaque photo, et pas ail
   assert.equal(H.buildPhotos(D("d3"), mk(20), seeded(3))[0].zoom, undefined);
 });
 
-test("défi 3 : 10 photos, carte sans zoom ; défi 5 : 15 photos, flash 0,15 s avec masque", () => {
+test("défi 3 : 10 photos, carte sans zoom ; défi 5 : 15 photos, flash 0,1 s avec masque", () => {
   assert.equal(H.buildPhotos(D("d3"), mk(20), seeded(4)).length, 10);
   assert.equal(D("d3").noZoom, true);
   assert.equal(H.buildPhotos(D("d5"), mk(20), seeded(4)).length, 15);
-  assert.equal(D("d5").flashMs, 150);
+  assert.equal(D("d5").flashMs, 100);
   assert.ok(D("d5").maskMs > 0);
 });
 

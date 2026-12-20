@@ -62,7 +62,7 @@ Le top 3 du classement compétitif de la semaine passée reçoit des jetons Wiki
 | 1 | Le Marathon Infernal | 50 photos, 7 s, défilement automatique | 4900 (≈ 2 m) | Forçat du Brasier |
 | 2 | Le Plan Figé | 10 photos, 8 s, carte sans zoom (zoom 17 imposé, déplaçable) | 4900 (≈ 2 m) | Oracle Sans Zoom |
 | 3 | La Lentille du Chaos | 10 photos, 10 s, photo agrandie ×3 au hasard | 4850 (≈ 3 m) | Œil du Chaos |
-| 4 | L'Éclair Noir | 15 photos visibles 0,15 s (puis brouillage), puis 10 s pour placer le point | 4875 (≈ 2,5 m) | Rétine d'Éclair |
+| 4 | L'Éclair Noir | 15 photos visibles 0,1 s (puis brouillage), puis 10 s pour placer le point | 4875 (≈ 2,5 m) | Rétine d'Éclair |
 | 5 | Le Sablier Maudit | 10 photos, le temps diminue à chaque manche : 12 s, 11 s… 3 s | 4850 (≈ 3 m) | Veilleur du Sablier |
 | 6 | Le Brouillard Éternel | 10 photos, 10 s, photo très floue qui ne devient nette que peu à peu (flou 30 px → 0) | 4850 (≈ 3 m) | Voyant du Brouillard |
 
