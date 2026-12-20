@@ -391,10 +391,10 @@
     let msg;
     if (remote) {
       try {
-        const r = await fetch(base + "/rest/v1/multi_games?on_conflict=code,finished_at", {
+        const r = await fetch(base + "/rest/v1/rpc/save_multi_game", {
           method: "POST",
-          headers: { ...AUTH, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
-          body: JSON.stringify(row)
+          headers: { ...AUTH, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_code: row.code, p_finished: row.finished_at, p_rounds: row.rounds, p_players: row.players })
         });
         if (!r.ok && r.status !== 409) throw new Error("HTTP " + r.status);
         msg = "mp.saved";
