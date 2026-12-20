@@ -73,6 +73,12 @@
   h2.sec { font-size: 1.15rem; margin: 1.6rem 0 .3rem; }
   h2.sec.warn { color: #ffcf6b; }
 
+  /* Onglet « Validées » : vignettes en grille (3 par ligne sur grand écran), on ne vient ici que pour retirer ou corriger */
+  #list.compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: .8rem; }
+  #list.compact .card > a, #list.compact .card > .map, #list.compact .card img { height: 130px; }
+  #list.compact .card .info { padding: .5rem .7rem 0; font-size: .8rem; }
+  #list.compact .card .actions { padding: .5rem .7rem .7rem; }
+  #list.compact .card .actions button { min-height: 40px; flex-basis: 100px; padding: .4rem .6rem; font-size: .85rem; }
   /* Statistiques */
   .grid.stats { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   .card.stat { display: flex; flex-direction: column; border-left-color: #5a7f8c; }
@@ -205,6 +211,7 @@ $("tabPlayers").addEventListener("click", () => setView("players"));
 
 function setView(v) {
   view = v; try { sessionStorage.setItem("mod_view", v); } catch {}
+  $("list").classList.toggle("compact", v === "approved");
   [["Pending", "pending"], ["Approved", "approved"], ["Stats", "stats"], ["Players", "players"]].forEach(([n, k]) => {
     $("tab" + n).setAttribute("aria-pressed", v === k);
     $("tab" + n).classList.toggle("ghost", v !== k);
