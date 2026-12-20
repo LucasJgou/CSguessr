@@ -160,6 +160,7 @@ const root = configured ? SUPABASE_URL.replace(/\/$/, "") : "";
 let token = null;
 try { token = sessionStorage.getItem("mod_token"); } catch {}
 let view = "pending";
+try { const v = sessionStorage.getItem("mod_view"); if (["pending", "approved", "stats", "players"].includes(v)) view = v; } catch {}   // on revient sur le dernier onglet ouvert
 let maps = [];
 
 function say(text, ok) { $("msg").style.color = ok === true ? "#7fe0ae" : ok === false ? "#ff8f86" : ""; $("msg").textContent = text || ""; }
@@ -202,7 +203,7 @@ $("tabStats").addEventListener("click", () => setView("stats"));
 $("tabPlayers").addEventListener("click", () => setView("players"));
 
 function setView(v) {
-  view = v;
+  view = v; try { sessionStorage.setItem("mod_view", v); } catch {}
   [["Pending", "pending"], ["Approved", "approved"], ["Stats", "stats"], ["Players", "players"]].forEach(([n, k]) => {
     $("tab" + n).setAttribute("aria-pressed", v === k);
     $("tab" + n).classList.toggle("ghost", v !== k);
