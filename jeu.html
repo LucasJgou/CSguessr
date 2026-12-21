@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CSguessr – Devine où tu es à CentraleSupélec</title>
 <meta name="description" content="Devine où tu es sur le campus de CentraleSupélec : des photos, un classement, et des jetons pour ouvrir des boosters Wikimaster.">
 <meta property="og:type" content="website">
@@ -390,7 +390,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="photozoom.js?v=zoom2"></script>
 <script src="config.js"></script>
 <script src="picker.js"></script>
 <script src="weekly.js"></script>
@@ -444,7 +443,6 @@ const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
   { maxZoom: 19, attribution: "© OpenStreetMap" });
 
 const map = L.map("map", { center: CENTER, zoom: START_ZOOM, layers: [ign], zoomControl: true });
-MapGestures.attach(map);   // pincement du pavé tactile sous Safari (Mac) : zoom de la carte
 L.control.layers({ "Satellite IGN": ign, "Satellite Esri": sat, "OpenStreetMap": osm }, null, { position: "topright" }).addTo(map);
 
 /* ---------- Textes (re-dessinés quand la langue change) ---------- */
@@ -537,7 +535,6 @@ $("toggle").addEventListener("click", () => {
 });
 
 // Photo
-const photoZoom = PhotoZoom.attach($("stage"), $("photo"));
 $("stage").addEventListener("click", (e) => {
   if (e.target.id !== "photo") return;
   if (!PHONE.matches) return $("stage").classList.toggle("cover");
@@ -594,7 +591,7 @@ function startRound() {
   guessMarker = trueMarker = line = null;
   $("result").style.display = "none";
   $("result").classList.remove("corner");
-  $("stage").classList.remove("cover"); photoZoom.reset();
+  $("stage").classList.remove("cover");
   document.body.classList.remove("bigphoto");
   $("mapwrap").classList.remove("open");
   $("guess").disabled = true;
