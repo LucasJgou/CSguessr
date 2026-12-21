@@ -33,7 +33,7 @@
       rule: "10 photos, 10 secondes. La photo est noyée dans un brouillage épais qui ne se dissipe que peu à peu : plus tu attends, plus elle est nette, mais le temps file. 4850 points minimum à chaque photo." },
   ];
   const COSMIC = {
-    id: "cosmic", title: "Obédient Créateur de la Matière Cosmique et de CSguessr", short: "Matière Cosmique",
+    id: "cosmic", title: "Obédient Créateur de la Matière Cosmique et de CSguessr", short: "Obédient Créateur",
     rule: "Réussir les 6 défis.",
   };
   const ZOOM_SCALE = 3;           // défi 4 : agrandissement de la photo
@@ -125,7 +125,7 @@
     d5: { name: "The Black Flash", title: "Lightning Retina", rule: "15 photos shown for only 0.1 seconds, wiped by a burst of static, then 10 seconds to place your point. 4875 points minimum on every photo." },
     d6: { name: "The Cursed Hourglass", title: "Hourglass Watcher", rule: "10 photos, and time melts away each round: 12 seconds for the first, then 11, 10… down to 3 seconds for the last. 4850 points minimum on every photo." },
     d7: { name: "The Eternal Fog", title: "Seer of the Fog", rule: "10 photos, 10 seconds. The photo is drowned in a thick blur that clears only gradually: the longer you wait, the sharper it gets, but time is running out. 4850 points minimum on every photo." },
-    cosmic: { title: "Obedient Creator of Cosmic Matter and of CSguessr", short: "Cosmic Matter", rule: "Complete all 6 challenges." },
+    cosmic: { title: "Obedient Creator of Cosmic Matter and of CSguessr", short: "Obedient Creator", rule: "Complete all 6 challenges." },
   };
   const isEn = () => typeof root.getLang === "function" && root.getLang() === "en";
   // Texte d'un défi (ou du titre ultime) dans la langue du site : loc(defi, "name" | "title" | "rule" | "short")
