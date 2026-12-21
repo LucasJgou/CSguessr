@@ -390,7 +390,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="photozoom.js?v=zoom1"></script>
+<script src="photozoom.js?v=zoom2"></script>
 <script src="config.js"></script>
 <script src="picker.js"></script>
 <script src="weekly.js"></script>
@@ -444,6 +444,7 @@ const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
   { maxZoom: 19, attribution: "© OpenStreetMap" });
 
 const map = L.map("map", { center: CENTER, zoom: START_ZOOM, layers: [ign], zoomControl: true });
+MapGestures.attach(map);   // pincement du pavé tactile sous Safari (Mac) : zoom de la carte
 L.control.layers({ "Satellite IGN": ign, "Satellite Esri": sat, "OpenStreetMap": osm }, null, { position: "topright" }).addTo(map);
 
 /* ---------- Textes (re-dessinés quand la langue change) ---------- */

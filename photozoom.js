@@ -93,4 +93,20 @@
     },
   };
   window.PhotoZoom = PhotoZoom;
+
+  // ---- 3. Zoom de la carte au pincement du pavé tactile (Safari sur Mac) ----
+  // Safari ne traduit pas ce pincement en molette : il envoie des événements « gesture », que Leaflet ignore.
+  // Avant, ce pincement zoomait donc la page entière. Maintenant que le zoom de page est bloqué, on le branche sur la carte.
+  window.MapGestures = {
+    attach(map) {
+      const el = map.getContainer(); let base = 1;
+      el.addEventListener("gesturestart", (e) => { base = 1; e.preventDefault(); });
+      el.addEventListener("gesturechange", (e) => {
+        e.preventDefault();
+        const r = e.scale / base; if (r < 1.2 && r > 0.83) return;
+        const b = el.getBoundingClientRect(), pt = L.point((e.clientX || b.left + b.width / 2) - b.left, (e.clientY || b.top + b.height / 2) - b.top);
+        map.setZoomAround(pt, map.getZoom() + (r > 1 ? 1 : -1)); base = e.scale;
+      });
+    },
+  };
 })();
