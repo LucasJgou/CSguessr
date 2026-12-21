@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>CSguessr – Devine où tu es à CentraleSupélec</title>
 <meta name="description" content="Devine où tu es sur le campus de CentraleSupélec : des photos, un classement, et des jetons pour ouvrir des boosters Wikimaster.">
 <meta property="og:type" content="website">
@@ -100,7 +100,7 @@
   .scores { list-style: none; margin: 0; padding: 0; }
   .scores li { display: flex; align-items: baseline; gap: .5rem; padding: .2rem 0; font-size: .95rem; }
   .scores .pos { font-weight: 800; width: 1.2rem; color: var(--signal); }
-  .scores .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .scores .who { flex: 1; min-width: 0; overflow: visible; overflow-wrap: anywhere; font-weight: 600; }
   .scores .pts { font-variant-numeric: tabular-nums; font-weight: 800; }
   .scores .empty { color: #c3cec9; font-size: .9rem; }
 
@@ -390,6 +390,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="photozoom.js?v=zoom1"></script>
 <script src="config.js"></script>
 <script src="picker.js"></script>
 <script src="weekly.js"></script>
@@ -402,7 +403,7 @@
 <script src="quests.js"></script>
 <script src="icons.js"></script>
 <script src="hardcore-core.js?v=eclair01"></script>
-<script src="titles.js?v=securite"></script>
+<script src="titles.js?v=zoom1"></script>
 <script src="photos.js"></script>
 <script>
 /* ============ À MODIFIER ============ */
@@ -535,6 +536,7 @@ $("toggle").addEventListener("click", () => {
 });
 
 // Photo
+const photoZoom = PhotoZoom.attach($("stage"), $("photo"));
 $("stage").addEventListener("click", (e) => {
   if (e.target.id !== "photo") return;
   if (!PHONE.matches) return $("stage").classList.toggle("cover");
@@ -591,7 +593,7 @@ function startRound() {
   guessMarker = trueMarker = line = null;
   $("result").style.display = "none";
   $("result").classList.remove("corner");
-  $("stage").classList.remove("cover");
+  $("stage").classList.remove("cover"); photoZoom.reset();
   document.body.classList.remove("bigphoto");
   $("mapwrap").classList.remove("open");
   $("guess").disabled = true;

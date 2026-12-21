@@ -52,6 +52,7 @@
     -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
     filter:drop-shadow(0 0 3px rgba(255,90,0,.75)) drop-shadow(0 -1px 5px rgba(255,160,0,.55));
     animation:hc-fire 2.2s ease-in-out infinite alternate,hc-flick 1.7s steps(1,end) infinite}
+  .hc-title.open{white-space:normal;font-size:.78em;line-height:1.3;max-width:100%}
   .hc-title.cosmic{background:linear-gradient(100deg,#7b5cff 0%,#3de0ff 30%,#ffffff 50%,#ff5ce1 72%,#7b5cff 100%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;   /* le raccourci « background » remet background-clip à zéro */
     filter:drop-shadow(0 0 4px rgba(120,100,255,.9)) drop-shadow(0 0 9px rgba(61,224,255,.5));animation:hc-fire 3.4s ease-in-out infinite alternate}
   @keyframes hc-fire{from{background-position:0% 50%}to{background-position:100% 50%}}
@@ -81,6 +82,12 @@
       s.className = "hc-title" + (t.cosmic ? " cosmic" : "");
       s.textContent = (t.cosmic ? "✦ " : "🔥 ") + t.short;
       s.title = t.text + (t.cosmic ? "" : " — " + t.count + "/" + root.Hardcore.DEFIS.length + (typeof root.getLang === "function" && root.getLang() === "en" ? " Hardcore challenges" : " défis Hardcore"));
+      // Un clic (ou Entrée) déplie le titre en entier, un second clic le replie : utile au doigt, où l'info-bulle n'existe pas.
+      const mark = t.cosmic ? "✦ " : "🔥 ", short = mark + t.short, full = mark + t.text;
+      s.tabIndex = 0; s.setAttribute("role", "button"); s.setAttribute("aria-expanded", "false"); s.style.cursor = "pointer";
+      const toggle = (e) => { e.preventDefault(); e.stopPropagation(); const open = s.classList.toggle("open"); s.textContent = open ? full : short; s.setAttribute("aria-expanded", String(open)); };
+      s.addEventListener("click", toggle);
+      s.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") toggle(e); });
       return s;
     },
     decorate(el, pseudo) {

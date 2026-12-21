@@ -32,7 +32,7 @@
   ol { list-style: none; margin: 0; padding: 0; }
   li { display: grid; grid-template-columns: 3rem 1fr auto; align-items: baseline; gap: .5rem; padding: .7rem .9rem; border-radius: 12px; background: rgba(255,255,255,.06); margin-bottom: .45rem; }
   li .rk { font-weight: 800; font-size: 1.15rem; color: var(--signal); font-variant-numeric: tabular-nums; }
-  li .who { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .who { font-weight: 600; min-width: 0; overflow: visible; overflow-wrap: anywhere; }
   li .who small { display: block; color: #9fb0aa; font-weight: 400; font-size: .78rem; }
   li .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
   li.top { background: rgba(240,180,41,.18); }
@@ -86,7 +86,7 @@
 <script src="credits.js"></script>
 <script src="icons.js"></script>
 <script src="hardcore-core.js?v=eclair01"></script>
-<script src="titles.js?v=securite"></script>
+<script src="titles.js?v=zoom1"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const STEP = 50;
